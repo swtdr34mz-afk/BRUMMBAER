@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] The bass has a name sticker now: worn orange vinyl on the long horn, stuck half under the pickup
+
+## 1.1
+- The bass has a name sticker now: worn orange vinyl on the long horn, stuck half under the pickup
 
 ## 1.0
 - BRUMMBAER is here: an electric bass with calculated strings. Three modes, VINTAGE, MODERN and OFFWORLD
