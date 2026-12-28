@@ -75,7 +75,7 @@ public:
     szoom::Driver zoom;                      /* (after the panel: gone before it) */
     juce::Component *welcomeCard() const { return card.get(); }
 private:
-    void timerCallback() override; double wanted() const;
+    void timerCallback() override; double wanted() const; void zoomable();
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card;
     BassProcessor &proc; bool ready = false; double nearBefore = 0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BassEditor)

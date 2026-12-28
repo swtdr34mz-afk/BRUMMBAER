@@ -122,7 +122,7 @@ for x,y,r,l,an in((-1.22,-1.10,.18,'MODE',2.3),(-.40,-1.10,.17,'PICKUP',.6),(2.1
     cyl(x,y,TOP+.284,r*.74,.012,steel,bev=.004)
     text(l,x,y+(r+.13),TOP+.003,.088)
 text('MUTE',DX,-1.41,TOP+.003,.088)
-for i,q in enumerate(('OFF','LIGHT','HEAVY')): text(q,DX-.24,-.78-.2*i,TOP+.003,.055)
+for i,q in enumerate(('OFF','LIGHT','HEAVY')): text(q,DX-.30,-.78-.2*i,TOP+.003,.080)
 for x,y in((-3.0,1.55),(3.72,-1.86),(3.75,1.12)): cyl(x,y,TOP,.05,.03,steel,bev=.01)
 # Boden, Licht
 # Stadt tief unten
@@ -187,6 +187,8 @@ if PASS!='slider':
 else:
     for q in bpy.data.objects: q.visible_camera=q in SL_
     S.render.film_transparent=True; S.render.image_settings.color_mode='RGBA'
+if len(sys.argv)>5:      # nur ein Ausschnitt x0,y0,x1,y1 (Fensterpunkte)
+    x0,y0,x1,y1=map(float,sys.argv[5].split(',')); S.render.use_border=True; S.render.border_min_x=1-x1/GW; S.render.border_max_x=1-x0/GW; S.render.border_min_y=1-y1/GH; S.render.border_max_y=1-y0/GH
 S.render.filepath=OUT;bpy.ops.render.render(write_still=True)
 
 from PIL import Image,ImageOps

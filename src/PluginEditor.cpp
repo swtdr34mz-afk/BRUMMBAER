@@ -53,7 +53,7 @@ void Control::mouseDrag(const juce::MouseEvent &e)
 void Control::mouseUp(const juce::MouseEvent &e)
 {
     if (!open) return; open = false; auto *p = panel.proc.param(param);
-    if (!e.mouseWasDraggedSinceMouseDown() && isChoice(param) && e.getNumberOfClicks() < 2) { const int n = (int)DEF[param].hi + 1; p->setValueNotifyingHost(p->convertTo0to1((float)((panel.proc.choice(param) + 1) % n))); }      /* a click: the next one */
+    if (!e.mouseWasDraggedSinceMouseDown() && isChoice(param)) { const int n = (int)DEF[param].hi + 1; p->setValueNotifyingHost(p->convertTo0to1((float)((panel.proc.choice(param) + 1) % n))); }      /* a click: the next one */
     if (!e.mouseWasDraggedSinceMouseDown() && at == LEVER) { const float t = juce::jlimit(0.0f, 1.0f, ((float)(e.y + getY()) - places::SLIDE0.y) / (places::SLIDE1.y - places::SLIDE0.y)); p->setValueNotifyingHost(t < .25f ? 0.0f : t < .75f ? .5f : 1.0f); }
     swtd::gestureEnd(p); if (!isMouseOver()) panel.show(-1);
 }
@@ -97,7 +97,7 @@ void Strings::paint(juce::Graphics &g)
     for (int s = 0; s < 4; s++) {
         if (swing[s] <= 0) continue; const auto o = getPosition().toFloat(), b = pt(places::STR[s][0]) - o, t = pt(places::STR[s][1]) - o; const auto way = (t - b) * 2.0f;      /* the 12th fret is half the string */
         const auto q = b + way * std::pow(2.0f, -fret[s] / 12.0f); const float amp = swing[s] * (11.0f - 1.6f * (float)s), wob = std::sin(phase * (29 + 5 * (float)s));
-        for (int k = -4; k <= 4; k++) { const float off = amp * ((float)k / 4 * .9f + wob * .3f); juce::Path c; c.startNewSubPath(b); const auto m = (b + q) * .5f; c.quadraticTo(m.x, m.y + 2 * off, q.x, q.y); g.setColour(Colour(0xfff3e6d6).withAlpha((std::abs(k) == 4 ? .34f : .16f) * juce::jmin(1.0f, swing[s] * 1.6f))); g.strokePath(c, juce::PathStrokeType(2.4f - .3f * (float)s)); }
+        for (int k = -4; k <= 4; k++) { const float off = amp * ((float)k / 4 * .9f + wob * .3f); juce::Path c; c.startNewSubPath(b); const auto m = (b + q) * .5f; c.quadraticTo(m.x, m.y + 2 * off, q.x, q.y); const auto ink = Colour(0xfff3e6d6).withAlpha((std::abs(k) == 4 ? .34f : .16f) * juce::jmin(1.0f, swing[s] * 1.6f)); juce::ColourGradient g0(ink.withAlpha(0.0f), b, ink.withAlpha(0.0f), q, false); g0.addColour(.12, ink); g0.addColour(.9, ink); g.setGradientFill(g0); g.strokePath(c, juce::PathStrokeType(2.4f - .3f * (float)s)); }
         if (fret[s] > .4f && q.x < (float)getWidth() + 20) { const auto p2 = b + way * std::pow(2.0f, -(fret[s] - .45f) / 12.0f); const float r = 24, l = juce::jmin(1.0f, swing[s] * 1.5f); juce::ColourGradient h(AMBER.withAlpha(.62f * l), p2, AMBER.withAlpha(0.0f), p2.translated(r, 0), true); g.setGradientFill(h); g.fillEllipse(juce::Rectangle<float>(2 * r, 2 * r).withCentre(p2)); }
     }
 }
@@ -110,7 +110,7 @@ Panel::Panel(BassProcessor &p) : proc(p), strings(*this)
     for (int i = 0; i < 10; i++) { auto *q = controls.add(new Control(*this, AT[i], i)); q->setBounds(juce::Rectangle<int>(96, 96).withCentre(pt(places::CAP[i]).roundToInt())); addAndMakeVisible(q); }
     { auto *q = controls.add(new Control(*this, MUTE, LEVER)); const auto a = pt(places::SLIDE0), b = pt(places::SLIDE1); q->setBounds(juce::roundToInt(a.x) - 38, juce::roundToInt(a.y) - 30, 80, juce::roundToInt(b.y - a.y) + 60); addAndMakeVisible(q); }
     { const int x[4] = { 569, 672, 772, 860 }, w[4] = { 94, 94, 78, 68 }, pr[4] = { SPONGE, LEGATO, SLIDE, MPE }; for (int i = 0; i < 4; i++) { auto *a = lamps.add(new Lamp(*this, pr[i])); a->setBounds(x[i], 946, w[i], 30); addAndMakeVisible(a); } }
-    help.withManual(kManual, "BRUMMBAER"); help.setBounds(984, 885, 30, 30); addAndMakeVisible(help); kofi.setBounds(1026, 885, 30, 30); addAndMakeVisible(kofi);
+    help.withManual(kManual, "BRUMMBAER"); help.withZoom(); help.setBounds(984, 885, 30, 30); addAndMakeVisible(help); kofi.setBounds(1026, 885, 30, 30); addAndMakeVisible(kofi);
     entry.setBounds(NAME.reduced(3, 4)); entry.setFont(font(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", ICE.withAlpha(.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff061014)); entry.setColour(juce::TextEditor::outlineColourId, GLOW.withAlpha(.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, GLOW); entry.setColour(juce::TextEditor::textColourId, ICE);
     entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; addChildComponent(entry); startTimerHz(60);
@@ -136,7 +136,7 @@ void Panel::paint(juce::Graphics &g)
     { auto f = font(21, .05f); if (const float w = juce::GlyphArrangement::getStringWidth(f, t), room = (float)NAME.getWidth() - 8; w > room) f = f.withHeight(juce::jmax(12.0f, 21 * room / w)); g.setFont(f); } glowText(g, t, NAME.toFloat(), ICE, GLOW);
     auto arrow = [&](juce::Rectangle<int> b, float d) { const auto c = b.getCentre().toFloat(); juce::Path p; p.addTriangle(c.x - d * 4, c.y - 7, c.x - d * 4, c.y + 7, c.x + d * 7, c.y); g.setColour(GLOW.withAlpha(.9f)); g.fillPath(p); }; arrow(PREV, -1); arrow(NEXT, 1);
     { const auto b = SAVE.toFloat().reduced(1); g.setColour(Colour(0xff060809).withAlpha(.75f)); g.fillRoundedRectangle(b, 5); g.setColour(PRINT.withAlpha(.7f)); g.drawRoundedRectangle(b, 5, 1.2f); g.setFont(font(15, .08f)); g.setColour(Colour(0xffe2dccd)); g.drawText(entry.isVisible() ? "OK" : "SAVE", b, juce::Justification::centred, false); }
-    { if (tag.isValid()) { g.setOpacity(.72f); g.drawImage(tag, juce::Rectangle<float>(963, 954, 114, 14), juce::RectanglePlacement::centred); } g.setOpacity(1); g.setFont(font(12.5f, .16f)); g.setColour(PRINT.withAlpha(.62f)); g.drawText("BRUMMB" + juce::String::charToString(0xC4) + "R", juce::Rectangle<float>(415, 950, 130, 22), juce::Justification::centred, false); }
+    { if (tag.isValid()) { g.setOpacity(.72f); g.drawImage(tag, juce::Rectangle<float>(963, 954, 114, 14), juce::RectanglePlacement::centred); } g.setOpacity(1); g.setFont(font(12.5f, .16f)); g.setColour(PRINT.withAlpha(.92f)); g.drawText("BRUMMB" + juce::String::charToString(0xC4) + "R", juce::Rectangle<float>(415, 950, 130, 22), juce::Justification::centred, false); }
 }
 void Panel::show(int p) { shown = p; repaint(DISPLAY.expanded(2)); }
 void Panel::say(const juce::String &t, double ms) { note = t; noteEnd = juce::Time::getMillisecondCounterHiRes() + ms; repaint(DISPLAY.expanded(2)); }
@@ -189,7 +189,7 @@ void Panel::timerCallback() { const double now = juce::Time::getMillisecondCount
 
 BassEditor::BassEditor(BassProcessor &p) : AudioProcessorEditor(p), panel(p), zoom(*this, panel, Panel::W, Panel::H, GLOW, GLOW), proc(p)
 {
-    addAndMakeVisible(panel); zoom.setSections(Panel::sections());
+    addAndMakeVisible(panel); zoomable(); panel.help.onChange = [this] { zoomable(); };
     setResizable(true, true); setResizeLimits(Panel::W * 2 / 5, Panel::H * 2 / 5, Panel::W * 2, Panel::H * 2); getConstrainer()->setFixedAspectRatio((double)Panel::W / Panel::H);
     const bool kept = proc.uiScale > 0.1; double s = kept ? proc.uiScale : winsize::last(0);
     if (auto *d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) { const auto a = d->userArea; const double part = s > 0.1 ? 0.92 : 0.70, most = juce::jmin(a.getWidth() * part / Panel::W, a.getHeight() * part / Panel::H); s = s > 0.1 ? juce::jmin(s, most) : juce::jmin(1.0, most); }
@@ -203,7 +203,7 @@ BassEditor::BassEditor(BassProcessor &p) : AudioProcessorEditor(p), panel(p), zo
     values = std::make_unique<swtd::ValueEntry>(this, *tips);
     welcome::firstRun("BRUMMBAER", false);
     if (welcome::pending("BRUMMBAER")) {
-        welcome::Card::Info i; i.plugin = "BRUMMBAER"; i.title = juce::String::fromUTF8("Brummb\xc3\xa4r"); i.signature = { "BASEMENT 66", "LAST TRAIN", "ORANGE SKY" }; i.glow = GLOW;
+        welcome::Card::Info i; i.plugin = "BRUMMBAER"; i.title = juce::String::fromUTF8("BRUMMB\xc3\x84" "R"); i.signature = { "BASEMENT 66", "LAST TRAIN", "ORANGE SKY" }; i.glow = GLOW;
         card = std::make_unique<welcome::Card>(i); card->onClose = [me = juce::Component::SafePointer<BassEditor>(this)] { if (me != nullptr) me->card.reset(); }; addAndMakeVisible(*card); card->setBounds(getLocalBounds());
     }
 }
@@ -219,6 +219,8 @@ void BassEditor::timerCallback()      /* also when the window moves to a screen 
     if (std::abs(near - nearBefore) < 1e-4) panel.fit(s, near);      /* (under way to a section: wait) */
     nearBefore = near; startTimer(150);
 }
+/* the names of the sections are only to be clicked with "Section zoom" on (the ? menu) */
+void BassEditor::zoomable() { zoom.setPanelSize(Panel::W, Panel::H); zoom.setSections(swtd::HelpSettings::zoom() ? Panel::sections() : std::vector<szoom::Section>()); if (getWidth() > 0) resized(); }
 void BassEditor::resized()
 {
     const float s = (float)getWidth() / (float)Panel::W; panel.setTopLeftPosition(0, 0); zoom.resized(); if (card != nullptr) card->setBounds(getLocalBounds());

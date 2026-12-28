@@ -20,7 +20,7 @@ struct Board {
             if (k.drive > .001f) {      /* below 110 Hz clean, above it a tube; antialiased by its integral */
                 const float lo = lowB.run(lowA.run(x, .0143f), .0143f), hi = x - lo, d = 1 + 26 * k.drive * k.drive, u = preHi.run(hi, .30f) * d + .12f * k.drive, F = lncosh(u); float y = std::fabs(u - lastX) > 1e-3f ? (F - lastF) / (u - lastX) : std::tanh(.5f * (u + lastX)); lastX = u; lastF = F;
                 y = post2.run(post1.run(y, .30f), .34f); dc += (y - dc) * .0008f; y = (y - dc) * (.42f / std::pow(d, .22f)); const float mx = std::min(1.f, 4 * k.drive); x = lo * (1 + .1f * k.drive) + hi * (1 - mx) + y * mx;
-            } else { lowA.z = lowB.z = 0; lastX = x; lastF = lncosh(x); }
+            } else { lowA.z = lowB.z = preHi.z = post1.z = post2.z = dc = 0; lastX = x; lastF = lncosh(x); }
             if (k.wow > .001f) {        /* an old tape machine: slow and quick wavering, a second head beside it for the highs only */
                 ph1 += .55f / SR; ph1 -= std::floor(ph1); ph2 += 5.3f / SR; ph2 -= std::floor(ph2); drift += (rnd(seed) - drift) * .00006f; tape[(size_t)w] = x; auto rd = [&](float ds) { const float p = (float)w - ds + 4096.f; const int a = (int)p; const float q = p - (float)a; auto at = [&](int j) { return tape[(size_t)(j & 4095)]; }; const float c0 = at(a), c1 = .5f * (at(a + 1) - at(a - 1)), c2 = at(a - 1) - 2.5f * at(a) + 2 * at(a + 1) - .5f * at(a + 2), c3 = .5f * (at(a + 2) - at(a - 1)) + 1.5f * (at(a) - at(a + 1)); return ((c3 * q + c2) * q + c1) * q + c0; };
                 x = x * (1 - std::min(1.f, 8 * k.wow)) + std::min(1.f, 8 * k.wow) * rd(300 + 150 * k.wow * (std::sin(2 * PI * ph1) + 30 * drift) + 5 * k.wow * std::sin(2 * PI * ph2)); w = (w + 1) & 4095;
@@ -28,8 +28,9 @@ struct Board {
             L[i] = R[i] = x;
         }
     }
+    bool wet = false;      /* switched off it forgets its tail: an old one must not come back later */
     /* the hall hears the strings and the synthesizer, but not their lows */
-    void room(float *L, float *R) { if (k.space < .001f && want.space < .001f) return; hall.flush(); for (int i = 0; i < STEP; i++) { const float m = .5f * (L[i] + R[i]), h = m - hp.run(m, .0235f); float a, b; hall.run(h, 1.4f + 5.5f * k.space * k.space, 2600, a, b, 1.5f, .030f); const float v = 1.15f * k.space; L[i] += v * a; R[i] += v * b; } }
+    void room(float *L, float *R) { if (k.space < .001f && want.space < .001f) { if (wet) { hall.clear(); hp.z = 0; wet = false; } return; } wet = true; hall.flush(); for (int i = 0; i < STEP; i++) { const float m = .5f * (L[i] + R[i]), h = m - hp.run(m, .0235f); float a, b; hall.run(h, 1.4f + 5.5f * k.space * k.space, 2600, a, b, 1.5f, .030f); const float v = 1.15f * k.space; L[i] += v * a; R[i] += v * b; } }
 };
 /* two saws, a sub and a filter that opens with the string: one voice for each string */
 struct Under {

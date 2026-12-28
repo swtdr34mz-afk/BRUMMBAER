@@ -1,11 +1,12 @@
 # BRUMMBAER - Stand 28.12.2026
 
-Erste Testversion (PR mit `test` + `hold`, baut nur Windows). Noch kein Release, keine Homepage-Karte.
+Zum Release 1.0 freigegeben am 28.12.2026. Karte, Manual und Bild: Entwurf im Homepage-Repo (Label `after-release`), geht mit dem Release von selbst online.
 
 ## Entscheidungen
 - E-Bass, drei Modi: VINTAGE (Burns-Bass der Sechziger als Vorbild), MODERN, OFFWORLD (Blade-Runner-Stimmung). In allen: Saitendaempfer wie das Gadget
   "BassMute", stufenlos mit Rasten OFF / LIGHT / HEAVY, Filz oder Schwamm.
-- Name BRUMMBAER (im Text mit Umlaut). Marke noch nicht in den Registern geprueft (DPMA, EUIPO): vor dem Release.
+- Name BRUMMBAER (im Text mit Umlaut). Marke am 28.12.2026 im DPMAregister geprueft (DE, EU, IR): ein
+  Treffer, Haribo, nur Klasse 30 (Suesswaren); nichts fuer Musik oder Software.
 - Klangquelle: komplett berechnet. Die Referenzaufnahme ist ein fremdes Video-Demo: nur Messvorlage, nie ins Repo.
 - Oberflaeche: ruhige einteilige Form in Petrol, Hals nach rechts, Stadt bei Nacht. Abgelehnt: Panzerplatten/Rot ("zu verrueckt"). Regler nie nah am Rand
   (mindestens ein Knopfdurchmesser Luft). Eigene Form, keine Kopie der gezeigten Gitarren.
@@ -22,6 +23,9 @@ Erste Testversion (PR mit `test` + `hold`, baut nur Windows). Noch kein Release,
 ## Lehren
 - Keine Datei `string.h` / `strings.h` in `dsp/`: verdeckt die Systemdatei.
 
+- Wer beim Ausschalten nicht mehr rechnet (Hall, DRIVE), muss seinen Rest loeschen, sonst klingt er Minuten spaeter weiter (Test "no old hall").
+- Nur ein Ausschnitt neu rendern: `scene.py 2250 64 ZIEL.png dark x0,y0,x1,y1`; `panel`, `play`, `welcome` usw. kommen aus `bb_test shots` (`play.png` ist das Kartenbild).
+
 ## Naechste Schritte
-1. Urteil zum Klang der Testversion (Anschlag, Ausklang, Uebergaenge, Daempfer, OFFWORLD), danach nachstimmen.
-2. Marke pruefen, unabhaengige Endpruefung, Standard-Test, Homepage-Karte, Manual, Release-Freigabe.
+1. Nach dem Release: Karte, Discord-Post und P0RT4L ansehen.
+2. Rueckmeldungen der User zu MODERN, OFFWORLD und dem Daempfer (ohne Messvorlage gebaut).
