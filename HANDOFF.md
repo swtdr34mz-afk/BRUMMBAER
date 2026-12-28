@@ -26,7 +26,7 @@ Zum Release 1.0 freigegeben am 28.12.2026. Karte, Manual und Bild: Entwurf im Ho
 - Wer beim Ausschalten nicht mehr rechnet (Hall, DRIVE), muss seinen Rest loeschen, sonst klingt er Minuten spaeter weiter (Test "no old hall").
 - Nur ein Ausschnitt neu rendern: `scene.py 2250 64 ZIEL.png dark x0,y0,x1,y1`; `panel`, `play`, `welcome` usw. kommen aus `bb_test shots` (`play.png` ist das Kartenbild).
 
-- Schriftzug auf dem Horn: Saira Stencil One (OFL, `tools/design/Name.ttf`), abgeplatzte Farbe (`flocken` in scene.py); nur so weit abgenutzt, dass jeder Buchstabe lesbar bleibt.
+- Sticker auf dem Horn: `tools/design/sticker.py` -> `sticker.png`, aufgeklebt in `scene.py` (`sticker(...)`, Lage steht in beiden Dateien gleich). Er steckt unter dem Tonabnehmer, dort echte Kantenspuren. Abgelehnt: aufgedruckte Schablonenschrift ("nicht cyberpunk").
 
 ## Naechste Schritte
 1. Nach dem Release: Karte, Discord-Post und P0RT4L ansehen.

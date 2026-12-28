@@ -122,15 +122,26 @@ for x,y,r,l,an in((-1.22,-1.10,.18,'MODE',2.3),(-.40,-1.10,.17,'PICKUP',.6),(2.1
     cyl(x,y,TOP+.284,r*.74,.012,steel,bev=.004)
     text(l,x,y+(r+.13),TOP+.003,.088)
 text('MUTE',DX,-1.41,TOP+.003,.088)
-# der Name auf dem langen Horn: aufgedruckte Farbe, in Flocken mit harten Kanten abgeplatzt
-
-worn=mat('name',(.50,.46,.38),0,.55); N=worn.node_tree; out=N.nodes['Material Output']; mix=N.nodes.new('ShaderNodeMixShader'); clear=N.nodes.new('ShaderNodeBsdfTransparent')
-def flocken(scale,lo,hi,stretch=(1,1,1)):
-    tc=N.nodes.new('ShaderNodeNewGeometry'); mp=N.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=stretch; t=N.nodes.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=scale; t.inputs['Detail'].default_value=9; t.inputs['Roughness'].default_value=.62
-    r=N.nodes.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value=lo; r.inputs['From Max'].default_value=hi; N.links.new(tc.outputs['Position'],mp.inputs[0]); N.links.new(mp.outputs[0],t.inputs['Vector']); N.links.new(t.outputs[0],r.inputs[0]); return r.outputs[0]
-both=N.nodes.new('ShaderNodeMath'); both.operation='MULTIPLY'; N.links.new(flocken(3.4,.402,.414),both.inputs[0]); N.links.new(flocken(2.2,.360,.372,(1,16,1)),both.inputs[1])
-N.links.new(both.outputs[0],mix.inputs[0]); N.links.new(clear.outputs[0],mix.inputs[1]); N.links.new(N.nodes['Principled BSDF'].outputs[0],mix.inputs[2]); N.links.new(mix.outputs[0],out.inputs[0])
-keep=FONT; FONT=bpy.data.fonts.load(HERE+'Name.ttf'); text('BRUMMB\u00c4R',-1.70,1.045,TOP+.003,.44,worn,math.radians(-17.5)); FONT=keep
+# der Sticker auf dem langen Horn (sticker.png aus sticker.py): Vinyl, eine Ecke steht ab, zwei kleine Blasen
+def sticker(cx,cy,w,deg):
+    h=w*548/1800; t=math.radians(deg); nx,ny=300,100; V=[];F=[];U=[]
+    for j in range(ny+1):
+        for i in range(nx+1):
+            u,v=i/nx,j/ny; X=(u-.5)*w; Y=(v-.5)*h; c=max(0,(u-.90)/.10+(v-.62)/.38-.75); z=TOP+.006+.15*c*c
+            for bu,bv,br in((.36,.80,.030),(.63,.20,.022)): q=math.hypot(u-bu,(v-bv)*.30)/br; z+=.007*math.exp(-q*q*2)
+            wx,wy=cx-X*math.cos(t)+Y*math.sin(t),cy+X*math.sin(t)+Y*math.cos(t); ax,ay=abs(wx+.55)-.19,abs(wy)-.49; e=math.hypot(max(ax,0),max(ay,0))+min(max(ax,ay),0)-.09      # vor dem Tonabnehmer wirft er eine kleine Welle
+            z+=.013*math.exp(-((e-.040)/.018)**2)*(.65+.35*math.sin(31*wx+23*wy))
+            V.append((cx-X*math.cos(t)+Y*math.sin(t),cy+X*math.sin(t)+Y*math.cos(t),z)); U.append((u,v))
+    for j in range(ny):
+        for i in range(nx): k=j*(nx+1)+i; F.append((k,k+nx+1,k+nx+2,k+1))
+    g=bpy.data.meshes.new('sticker'); g.from_pydata(V,[],F); l=g.uv_layers.new()
+    for p in g.polygons:
+        p.use_smooth=True
+        for q in p.loop_indices: l.data[q].uv=U[g.loops[q].vertex_index]
+    m=mat('vinyl',(1,1,1),0,.38,coat=.35,noise=.10,scale=7); N=m.node_tree; b=N.nodes['Principled BSDF']; im=N.nodes.new('ShaderNodeTexImage'); im.image=bpy.data.images.load(HERE+'sticker.png'); im.extension='CLIP'
+    dim=N.nodes.new('ShaderNodeGamma'); dim.inputs[1].default_value=1.45; N.links.new(im.outputs[0],dim.inputs[0]); N.links.new(dim.outputs[0],b.inputs['Base Color']); N.links.new(im.outputs[1],b.inputs['Alpha'])
+    add(bpy.data.objects.new('sticker',g),m)
+sticker(-1.80,1.09,2.35,19.5)
 for i,q in enumerate(('OFF','LIGHT','HEAVY')): text(q,DX-.30,-.78-.2*i,TOP+.003,.080)
 for x,y in((-3.0,1.55),(3.72,-1.86),(3.75,1.12)): cyl(x,y,TOP,.05,.03,steel,bev=.01)
 # Boden, Licht
