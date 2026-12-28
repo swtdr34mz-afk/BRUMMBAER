@@ -122,6 +122,15 @@ for x,y,r,l,an in((-1.22,-1.10,.18,'MODE',2.3),(-.40,-1.10,.17,'PICKUP',.6),(2.1
     cyl(x,y,TOP+.284,r*.74,.012,steel,bev=.004)
     text(l,x,y+(r+.13),TOP+.003,.088)
 text('MUTE',DX,-1.41,TOP+.003,.088)
+# der Name auf dem langen Horn: aufgedruckte Farbe, in Flocken mit harten Kanten abgeplatzt
+
+worn=mat('name',(.50,.46,.38),0,.55); N=worn.node_tree; out=N.nodes['Material Output']; mix=N.nodes.new('ShaderNodeMixShader'); clear=N.nodes.new('ShaderNodeBsdfTransparent')
+def flocken(scale,lo,hi,stretch=(1,1,1)):
+    tc=N.nodes.new('ShaderNodeNewGeometry'); mp=N.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=stretch; t=N.nodes.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=scale; t.inputs['Detail'].default_value=9; t.inputs['Roughness'].default_value=.62
+    r=N.nodes.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value=lo; r.inputs['From Max'].default_value=hi; N.links.new(tc.outputs['Position'],mp.inputs[0]); N.links.new(mp.outputs[0],t.inputs['Vector']); N.links.new(t.outputs[0],r.inputs[0]); return r.outputs[0]
+both=N.nodes.new('ShaderNodeMath'); both.operation='MULTIPLY'; N.links.new(flocken(3.4,.402,.414),both.inputs[0]); N.links.new(flocken(2.2,.360,.372,(1,16,1)),both.inputs[1])
+N.links.new(both.outputs[0],mix.inputs[0]); N.links.new(clear.outputs[0],mix.inputs[1]); N.links.new(N.nodes['Principled BSDF'].outputs[0],mix.inputs[2]); N.links.new(mix.outputs[0],out.inputs[0])
+keep=FONT; FONT=bpy.data.fonts.load(HERE+'Name.ttf'); text('BRUMMB\u00c4R',-1.70,1.045,TOP+.003,.44,worn,math.radians(-17.5)); FONT=keep
 for i,q in enumerate(('OFF','LIGHT','HEAVY')): text(q,DX-.30,-.78-.2*i,TOP+.003,.080)
 for x,y in((-3.0,1.55),(3.72,-1.86),(3.75,1.12)): cyl(x,y,TOP,.05,.03,steel,bev=.01)
 # Boden, Licht
