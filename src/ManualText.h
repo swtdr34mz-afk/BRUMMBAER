@@ -1,0 +1,43 @@
+/* The offline manual of BRUMMBAER */
+#pragma once
+#include "SwtdHelp.h"
+
+static const swtd::ManLine kManual[] = {
+    { 'P', "An electric bass high above a city at night: four wound strings, a piece of felt that mutes them, and a synthesizer that breathes along.", "" },
+    { 'H', "A sound in 10 seconds", "" },
+    { 'R', "STEP 1 Load it", "Put BRUMMBAER on an instrument track. It's under the maker swtdr34mz." },
+    { 'R', "STEP 2 Play low", "The open E string is E0. Go down an octave or two on your keyboard." },
+    { 'R', "STEP 3 Mute it", "Pull the MUTE lever to LIGHT, or turn the mod wheel up while you play." },
+    { 'H', "The low keys", "" },
+    { 'R', "Names", "C3 is the middle C (MIDI 60). FL Studio calls it C5: there C-1 is C1." },
+    { 'R', "C-1, C#-1, D-1", "The mute: OFF, LIGHT, HEAVY. Tapped, it stays until you move the lever." },
+    { 'R', "E-1", "SLIDE for as long as you hold it." },
+    { 'R', "F-1", "Dead notes for as long as you hold it: a thump with a pitch." },
+    { 'H', "The panel, section by section", "" },
+    { 'S', "On the bass", "" },
+    { 'R', "MODE", "VINTAGE is round and dark, a British bass from the sixties. MODERN is tight and bright. OFFWORLD has a synthesizer, tape and a hall under the strings." },
+    { 'R', "PICKUP", "NECK, BOTH, BRIDGE, and GROWL, which turns one pickup against the other." },
+    { 'R', "MUTE", "Felt under the strings near the bridge. The high partials go first, then the length. It works on notes that already ring." },
+    { 'R', "TONE", "The bass's own tone knob. Down: only the round part stays." },
+    { 'R', "VOLUME", "What goes out." },
+    { 'S', "The rail, left", "" },
+    { 'R', "SQUEEZE", "A compressor: evens the plucking out and lets notes hang on." },
+    { 'R', "DRIVE", "Tubes, from warm to broken. The lowest octave stays clean." },
+    { 'R', "SYNTH", "Two detuned saws and a sub that follow the strings." },
+    { 'S', "The rail, right", "" },
+    { 'R', "SPACE", "A dark hall. It never hears the lows, so they stay firm." },
+    { 'R', "WOW", "An old tape machine that doesn't quite keep its speed." },
+    { 'R', "NOISE", "Fingers on wound strings." },
+    { 'S', "The lamps", "" },
+    { 'R', "SPONGE", "A kitchen sponge instead of the felt: wider, softer, drier." },
+    { 'R', "LEGATO", "A key you hold binds the next one: hammered on, no new pluck." },
+    { 'R', "SLIDE", "The finger slides from the note you hold to the next one. Never into a first note." },
+    { 'R', "MPE", "Every finger bends its own string. Set your keyboard's bend range to 48." },
+    { 'S', "Sounds", "" },
+    { 'R', "THE DISPLAY", "The sound's name. Click it for the whole list. While you turn a knob it shows the value." },
+    { 'R', "SAVE", "Type a name, press Enter: the sound is yours and stays through every update." },
+    { 'H', "Good to know", "" },
+    { 'R', "Where the strings come from", "They are calculated, no samples: every partial of every string, where the finger plucks, where the pickup listens, where the felt sits." },
+    { 'P', "BRUMMBAER by swtdr34mz.", "" },
+    { 0, nullptr, nullptr }
+};

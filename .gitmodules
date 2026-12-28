@@ -1,0 +1,4 @@
+[submodule "common"]
+	path = common
+	url = https://github.com/swtdr34mz-afk/swtd-common
+	branch = main
