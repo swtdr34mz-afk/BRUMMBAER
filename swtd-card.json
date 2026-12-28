@@ -1,0 +1,9 @@
+{
+  "swtdCard": 1,
+  "plugin": "BRUMMBAER",
+  "shelf": "INSTR",
+  "kind": "bass",
+  "tile": { "code": "BRMB", "name": "BRUMMBAER", "body": "#0a2a31", "accent": "#ff8a3c" },
+  "pitch": "mpe-switch",
+  "tip": { "text": "An electric bass with a felt mute you move while you play. OFFWORLD puts a synthesizer, tape and a dark hall under the strings.", "roles": ["bass"], "genres": ["techno", "hiphop"] }
+}
