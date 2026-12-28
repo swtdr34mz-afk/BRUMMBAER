@@ -53,7 +53,8 @@ struct Player {
     void run(float *L, float *R)      /* STEP samples */
     {
         knobs(); float d[STEP] {}; const float syn = k.mode == 2 ? .42f + .58f * k.synth : k.synth; float top = 0;
-        for (int i = 0; i < NS; i++) { s[i].bend = bendOf(i); s[i].run(sound, d); top = std::max(top, s[i].loud); }
+        for (int i = 0; i < NS; i++) { if (slot[i].note >= 0) if (const float now = hz(slot[i].note); std::fabs(now - slot[i].hz) > slot[i].hz * 1e-5f) { slot[i].hz = now; s[i].to = now; s[i].glide = .3f; }      /* a new scale: also what already sounds */
+            s[i].bend = bendOf(i); s[i].run(sound, d); top = std::max(top, s[i].loud); }
         for (auto &x : d) x *= k.mode == 1 ? .30f : k.mode == 2 ? .52f : .50f;
         board.run(d, L, R); for (int i = 0; i < NS; i++) u[i].run(s[i].f * s[i].bent, s[i].loud, slot[i].key || slot[i].ped, syn * .85f, L, R); board.room(L, R);
         for (int j = 0; j < 4; j++) { const int i = s[j + 4].loud > s[j].loud ? j + 4 : j; loud[j] = s[i].loud; fret[j] = std::max(0.f, 12 * std::log2(s[i].f / s[i].open)); } level = top;
