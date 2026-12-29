@@ -65,7 +65,7 @@ void BassProcessor::handle(const juce::MidiMessage &m)
     else if (m.isNoteOff()) p.off(m.getNoteNumber());
     else if (m.isPitchWheel()) { const float x = (float)(m.getPitchWheelValue() - 8192) / 8192.f; if (own) p.bendCh[ch] = std::pow(2.f, 48 * x / 12); else p.bendAll = std::pow(2.f, 2 * x / 12); }
     else if (m.isAllSoundOff() || m.isAllNotesOff()) p.quiet();
-    else if (m.isController()) { const float x = (float)m.getControllerValue() / 127.f; const int c = m.getControllerNumber(); if (c == 1) p.wheel = x; else if (c == 64) p.hold(x >= .5f); else if (c == 65 || c == 68) p.slideKey = x >= .5f; }
+    else if (m.isController()) { const float x = (float)m.getControllerValue() / 127.f; const int c = m.getControllerNumber(); if (c == 1) p.wheel = x; else if (c == 64 || c == 121) p.hold(c == 64 && x >= .5f); else if (c == 65 || c == 68) p.slideKey = x >= .5f; }
 }
 void BassProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer &midi)
 {
