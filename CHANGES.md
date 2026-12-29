@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fix: when a DAW resets all controllers (CC 121) the sustain pedal is up again, no note stays held. <!-- no-announce -->
 
 ## 1.1
 - The bass has a name sticker now: worn orange vinyl on the long horn, stuck half under the pickup
