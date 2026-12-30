@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] PICK: a pick instead of the finger, a hard click with weight below it, down and up by itself when you play fast
+
+## 1.4
+- PICK: a pick instead of the finger, a hard click with weight below it, down and up by itself when you play fast
 - OCTAVE: hold one key and the bass jumps between it and its octave in the song's time, in eighths or sixteenths. Post-punk in one finger, played like a person: no two strokes are as loud, as long or as punctual. The key G-1 does it for as long as you hold it
 
 ## 1.3
