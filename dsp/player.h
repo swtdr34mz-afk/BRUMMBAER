@@ -16,8 +16,8 @@ struct Player {
     std::atomic<float> loud[4] {}, fret[4] {}; std::atomic<float> muteNow { 0 }, level { 0 };
     /* the song: beats at the next STEP, set by the plugin while it plays */
     double beat = 0, bpm = 120; bool rolling = false;
-    bool octKey = false, going = false, high = false, skip = false, up = false; int root = -1, rootCh = 1; float rootVel = .8f; long long seen = 0, ticks = 0, struck = -1000000;
-    void prepare() { for (int i = 0; i < NS; i++) { s[i].init(i & 3); u[i] = Under(); slot[i] = Slot(); } for (auto &b : bendCh) b = 1; board.prepare(); pedal = slideKey = dead = false; keyMute = -1; hand = 5; held = 0; wheel = 0; bendAll = 1; octKey = going = up = false; }
+    bool octKey = false, going = false, high = false, up = false, ghost = false; int root = -1, rootCh = 1; float rootVel = .8f; long long next = 0, ticks = 0, struck = -1000000, cutAt[NS] {}; float cutBy[NS] {}, arm = 0, drift = 0, late = 0; int strokes = 0;
+    void prepare() { for (int i = 0; i < NS; i++) { s[i].init(i & 3); u[i] = Under(); slot[i] = Slot(); } for (auto &b : bendCh) b = 1; board.prepare(); pedal = slideKey = dead = false; keyMute = -1; hand = 5; held = 0; wheel = 0; bendAll = 1; octKey = going = up = ghost = false; for (auto &c : cutAt) c = -1; }
     float hz(int n) const { return 440.f * std::pow(2.f, ((float)n + (semis != nullptr ? semis[n & 127] : 0.f) - 69) / 12.f); }
     static float fretOf(int st, int n) { static const int o[4] = { 28, 33, 38, 43 }; return (float)(n - o[st]); }
     /* the string with the least way for the hand that is free; then the spare ones (chords on keys may have more notes than a bass has strings) */
@@ -38,25 +38,39 @@ struct Player {
     /* one stroke: `from` is the key that holds it */
     int strike(int n, int from, float v, int ch, bool move = true)
     {
-        const int i = place(n); auto &q = slot[i]; q.note = n; q.from = from; q.ch = ch; q.key = true; q.ped = false; struck = ticks; q.when = clock; q.hz = hz(n); const float fr = fretOf(i & 3, n); if (fr >= 1 && move) hand = std::max(1, std::min(14, (int)std::lround(.6f * (float)hand + .4f * fr)));
+        const int i = place(n); auto &q = slot[i]; q.note = n; q.from = from; q.ch = ch; q.key = true; q.ped = false; struck = ticks; cutAt[i] = -1; q.when = clock; q.hz = hz(n); const float fr = fretOf(i & 3, n); if (fr >= 1 && move) hand = std::max(1, std::min(14, (int)std::lround(.6f * (float)hand + .4f * fr)));
         s[i].bend = s[i].bent = bendOf(i); s[i].pluck(q.hz * (1 + .0007f * k.human * rnd(seed)), v, k.human, k.pick ? (up ? 2 : 1) : 0); if (dead) { s[i].rel = 55; s[i].relNow = 55; q.key = false; } return i;
     }
     int octaves() const { return k.oct > 0 ? k.oct : octKey ? 1 : 0; }
     double grid() const { return beat * (octaves() == 2 ? 4 : 2); }
+    float stepMs() const { return (float)(60000 / bpm / (octaves() == 2 ? 4 : 2)); }
     void begin(int n)      /* the key sounds when it is pressed; the next stroke is the song's */
     {
-        root = n; going = true; high = false; if (!rolling) beat = 0; const double g = grid(); seen = (long long)std::floor(g); skip = rolling && g - (double)seen > .7; jump();      /* (a little early: that was the stroke of the next step) */
+        const bool moved = going && std::abs(n - root) >= 2; root = n; if (!going) { arm = drift = 0; strokes = 0; } going = true; high = false; if (!rolling) beat = 0; const double g = grid(); next = (long long)std::floor(g) + (rolling && g - std::floor(g) > .7 ? 2 : 1);      /* (a little early: that was the stroke of the next step) */
+        for (int j = 0; j < NS; j++) if (slot[j].key || slot[j].ped) cut(j, 0, 42); const int i = jump(next - 1); if (moved && i >= 0) s[i].squeak = std::max(0.f, .22f + .22f * rnd(seed));      /* the hand moves along the winding */
     }
-    void jump()
+    void cut(int i, float ms, float how) { cutAt[i] = ticks + (long long)(ms * .001f * SR / STEP); cutBy[i] = how; }
+    /* One stroke by somebody who has done this in small rooms with bad beer. No two are alike: the arm gets tired and angry again
+     * (arm, over some bars), the first beat gets more, the octave is snapped and let go early, the low note often rings into it, now
+     * and then a stroke lands on a string the left hand holds dead. He pushes a little ahead of the song and wavers (drift). */
+    int jump(long long step)
     {
-        const int n = high && root + 12 <= 108 ? root + 12 : root; clock++; up = high; float v = rootVel * (high ? .93f : 1.f); if (k.human > 0) v *= 1 + .05f * k.human * rnd(seed);
-        const int i = strike(n, root, v, rootCh, !high); if (held == 0 && slot[i].key) { slot[i].key = false; slot[i].ped = true; }
-        for (int j = 0; j < NS; j++) if (j != i && (slot[j].key || slot[j].ped)) { slot[j].key = slot[j].ped = false; s[j].rel = 38; } high = !high;      /* the hand mutes the string it leaves */
+        const int per = octaves() == 2 ? 4 : 2, in = (int)(((step % (per * 4)) + per * 4) % (per * 4)); const bool h = high; const int n = h && root + 12 <= 108 ? root + 12 : root; clock++; up = h; strokes++;
+        arm += -.10f * arm + .075f * rnd(seed); float v = rootVel * (1 + arm + .09f * rnd(seed)) * (h ? .84f + .11f * rnd(seed) : in == 0 ? 1.05f : in == per * 2 ? 1.02f : .95f) * (strokes == 1 ? .72f : 1.f /* (after a rest SQUEEZE lets the first one through) */); const float luck = .5f + .5f * rnd(seed);
+        if (luck < .10f && strokes > 2) v = rootVel * 1.13f;      /* a dig */
+        const bool chk = h && luck > .93f && strokes > 6 && !ghost && !dead; ghost = chk; if (chk) v *= .72f; v = std::max(.22f, std::min(1.12f, v));
+        const int i = strike(n, root, v, rootCh, !h); s[i].to = s[i].f *= 1 + .0016f * rnd(seed) + .0009f * v; if (held == 0 && slot[i].key) { slot[i].key = false; slot[i].ped = true; }
+        const float len = stepMs(); cutAt[i] = -1; if (chk) cut(i, 0, 75); else if (!dead) cut(i, len * (h ? .66f + .20f * rnd(seed) : 1.f + .15f * rnd(seed)), h ? 58 + 16 * rnd(seed) : 40 + 10 * rnd(seed));
+        for (int j = 0; j < NS; j++) if (j != i && (slot[j].key || slot[j].ped) && cutAt[j] < 0) cut(j, 12, 42);
+        drift += -.22f * drift + 2.6f * rnd(seed); const float most = std::min(13.f, .16f * len); late = std::max(-most, std::min(most, -2.2f + drift + 2.8f * rnd(seed) + (h ? 0.f : 2.4f))) / len;      /* of the next stroke, in steps */
+        high = !high; return i;
     }
     void time()
     {
-        ticks++; if (octaves() == 0) going = false; else if (!going && held > 0) { going = true; high = false; skip = false; root = order[held - 1]; if (!rolling) beat = 0; seen = (long long)std::floor(grid()); }
-        if (going) { const double g = grid(); const long long now = (long long)std::floor(g); if (now != seen && !(now == seen - 1 && g - (double)now > .8)) { seen = now; if (skip) skip = false; else jump(); } }
+        ticks++; if (octaves() == 0) { if (going) for (auto &c : cutAt) c = -1; going = false; } else if (!going && held > 0) { going = true; high = false; arm = drift = late = 0; strokes = 0; root = order[held - 1]; if (!rolling) beat = 0; next = (long long)std::floor(grid()) + 1; }
+        if (going) { const double g = grid(); if (g > (double)next + 1.2 || g < (double)next - 2.2) { const double fl = std::floor(g); next = (long long)fl + (g - fl < .3 && (float)(ticks - struck) * STEP / SR * 1000 > .5f * stepMs() ? 0 : 1); }      /* the song jumped (a loop) */
+            if (g >= (double)next + late) { jump(next); next++; } }
+        for (int i = 0; i < NS; i++) if (cutAt[i] >= 0 && ticks >= cutAt[i]) { cutAt[i] = -1; if (slot[i].key || slot[i].ped) { slot[i].key = slot[i].ped = false; s[i].rel = cutBy[i]; } }
         beat += (double)STEP / SR * bpm / 60;
     }
     void off(int n)

@@ -31,7 +31,7 @@ struct String {
     void quiet() { for (int p = 0; p < 2; p++) for (int m = 0; m < NM; m++) re[p][m] = im[p][m] = 0; rel = relNow = 300; phase = 9; thump = squeak = pull = 0; loud = 0; idle = 1 << 20; dirty = true; }
     void pluck(float hz, float v, float human, int pick = 0)      /* pick 1: a stroke down, 2: up, a little lighter and thinner */
     {
-        if (pick == 2) v *= .93f; edge = pick ? 1.f : 0.f;  to = f = hz; glide = 1; rel = 0; touch = 0; vel = v; phase = 0; pull = far = FAR * v * (.65f + .35f * v); thump = .05f * v; at = pick ? (pick == 2 ? .086f : .098f) + .012f * human * rnd(seed) : (.125f + .035f * human * rnd(seed)); if (pick) thump = PICKCLICK * v; sharp = .0045f * v * v; idle = 0; slack = human * rnd(seed); dirty = true;
+        if (pick == 2) v *= .93f; edge = pick ? 1.f : 0.f;  to = f = hz; glide = 1; rel = 0; touch = 0; vel = v; phase = 0; pull = far = FAR * v * (.65f + .35f * v); thump = .05f * v; at = pick ? (pick == 2 ? .086f : .098f) + .028f * human * rnd(seed) : (.125f + .035f * human * rnd(seed)); if (pick) thump = PICKCLICK * v * (1 + 1.2f * human * rnd(seed)); sharp = .0045f * v * v; idle = 0; slack = human * rnd(seed); dirty = true;
     }
     void slur(float hz, float v, float seconds) { const float way = std::fabs(12 * std::log2(hz / f)); to = hz; glide = 1 - std::exp(-(float)STEP / SR / std::max(.0015f, seconds * .35f)); rel = 0; touch = 0; if (seconds < .03f) thump = .22f * v; else squeak = std::min(1.f, .25f + .06f * way); idle = 0; }
     void make(const Sound &k)
