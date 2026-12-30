@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 1.3
 - The attack is there at once now. Every note swelled for up to 14 ms before the finger let go of the string, so the bass came in late and soft. Now it starts with the snap of the string, and hard notes bite more
 
 ## 1.2
