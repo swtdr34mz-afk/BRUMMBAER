@@ -16,14 +16,14 @@ struct Board {
     {
         for (int i = 0; i < STEP; i++) {
             const float g = .002f; k.comp += (want.comp - k.comp) * g; k.drive += (want.drive - k.drive) * g; k.space += (want.space - k.space) * g; k.wow += (want.wow - k.wow) * g; float x = in[i];
-            { const float lv = std::sqrt(env.run(x * x, x * x > env.z ? .004f : .00025f) + 1e-9f), th = .30f - .22f * k.comp, over = lv > th ? std::pow(th / lv, .30f + .40f * k.comp) : 1.f; x *= over * (1 + 1.5f * k.comp); }
+            { const float lv = std::sqrt(env.run(x * x, x * x > env.z ? .0014f : .00025f) + 1e-9f), th = .30f - .22f * k.comp, over = lv > th ? std::pow(th / lv, .30f + .40f * k.comp) : 1.f; x *= over * (1 + 1.5f * k.comp); }
             if (k.drive > .001f) {      /* below 110 Hz clean, above it a tube; antialiased by its integral */
                 const float lo = lowB.run(lowA.run(x, .0143f), .0143f), hi = x - lo, d = 1 + 26 * k.drive * k.drive, u = preHi.run(hi, .30f) * d + .12f * k.drive, F = lncosh(u); float y = std::fabs(u - lastX) > 1e-3f ? (F - lastF) / (u - lastX) : std::tanh(.5f * (u + lastX)); lastX = u; lastF = F;
                 y = post2.run(post1.run(y, .30f), .34f); dc += (y - dc) * .0008f; y = (y - dc) * (.42f / std::pow(d, .22f)); const float mx = std::min(1.f, 4 * k.drive); x = lo * (1 + .1f * k.drive) + hi * (1 - mx) + y * mx;
             } else { lowA.z = lowB.z = preHi.z = post1.z = post2.z = dc = 0; lastX = x; lastF = lncosh(x); }
             if (k.wow > .001f) {        /* an old tape machine: slow and quick wavering, a second head beside it for the highs only */
                 ph1 += .55f / SR; ph1 -= std::floor(ph1); ph2 += 5.3f / SR; ph2 -= std::floor(ph2); drift += (rnd(seed) - drift) * .00006f; tape[(size_t)w] = x; auto rd = [&](float ds) { const float p = (float)w - ds + 4096.f; const int a = (int)p; const float q = p - (float)a; auto at = [&](int j) { return tape[(size_t)(j & 4095)]; }; const float c0 = at(a), c1 = .5f * (at(a + 1) - at(a - 1)), c2 = at(a - 1) - 2.5f * at(a) + 2 * at(a + 1) - .5f * at(a + 2), c3 = .5f * (at(a + 2) - at(a - 1)) + 1.5f * (at(a) - at(a + 1)); return ((c3 * q + c2) * q + c1) * q + c0; };
-                x = x * (1 - std::min(1.f, 8 * k.wow)) + std::min(1.f, 8 * k.wow) * rd(300 + 150 * k.wow * (std::sin(2 * PI * ph1) + 30 * drift) + 5 * k.wow * std::sin(2 * PI * ph2)); w = (w + 1) & 4095;
+                x = x * (1 - std::min(1.f, 8 * k.wow)) + std::min(1.f, 8 * k.wow) * rd(40 + 170 * k.wow + 150 * k.wow * (std::sin(2 * PI * ph1) + 30 * drift) + 5 * k.wow * std::sin(2 * PI * ph2)); w = (w + 1) & 4095;
             } else { tape[(size_t)w] = x; w = (w + 1) & 4095; }
             L[i] = R[i] = x;
         }
