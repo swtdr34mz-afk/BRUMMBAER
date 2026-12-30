@@ -1,6 +1,6 @@
 # BRUMMBAER - Stand 30.12.2026
 
-1.3 ist draussen. 1.4 (PICK und OCTAVE, Nutzerwunsch "post punk octave picking") liegt auf dem Branch `picking`, PR mit `test` und `hold`: wartet aufs Anhoeren. Danach Labels weg, dann geht es von selbst raus; Manual-Seite der Homepage liegt als Entwurf bereit.
+1.4 (PICK und OCTAVE, Nutzerwunsch "post punk octave picking") am 30.12.2026 freigegeben. Release, Karte, Manual-Seite und Discord-Post gehen von selbst raus.
 
 ## Entscheidungen
 - E-Bass, drei Modi: VINTAGE (Burns-Bass der Sechziger als Vorbild), MODERN, OFFWORLD (Blade-Runner-Stimmung). In allen: Saitendaempfer wie das Gadget
@@ -30,5 +30,4 @@
 - Sticker auf dem Horn: `tools/design/sticker.py` -> `sticker.png`, aufgeklebt in `scene.py` (`sticker(...)`, Lage steht in beiden Dateien gleich). Er steckt unter dem Tonabnehmer, dort echte Kantenspuren. Abgelehnt: aufgedruckte Schablonenschrift ("nicht cyberpunk").
 
 ## Naechste Schritte
-1. Rueckmeldung zu PICK und OCTAVE, dann freigeben.
-2. Rueckmeldungen der User zu MODERN, OFFWORLD und dem Daempfer (ohne Messvorlage gebaut).
+1. Rueckmeldungen der User zu PICK, OCTAVE, MODERN, OFFWORLD und dem Daempfer.
