@@ -14,7 +14,7 @@
 ## Wo was steht
 - `dsp/wire.h` Saite (64 Teiltoene, 2 Ebenen, Finger, Tonabnehmer, Daempfer), Klangkurve je Modus in `db()`; `dsp/board.h` Kompressor, DRIVE, Band, Hall, Synth;
   `dsp/player.h` Saitenwahl, LEGATO/SLIDE, tiefe Tasten (MIDI 12-14 Daempfer, 16 SLIDE, 17 tote Note, 19 OCTAVE).
-- PICK: `edge` in `wire.h` (schmal, naeher am Steg, sofort los). OCTAVE: `begin/jump/time` in `player.h`; der Schlag kommt aus `beat`, das Plugin setzt es je Block aus der DAW. Die Hand (Kraft, Laenge, Timing, abgewuergte Toene) steckt in `jump()`; Wunsch: wie ein Punk-Bassist, nie wie MIDI.
+- PICK: `edge` in `wire.h` (schmal, naeher am Steg, sofort los; `weight()` gibt unten Gewicht und nimmt das Quaeken bei 700-2000 Hz weg, Wunsch: bassig). OCTAVE: `begin/jump/time` in `player.h`; der Schlag kommt aus `beat`, das Plugin setzt es je Block aus der DAW. Die Hand (Kraft, Laenge, Timing, abgewuergte Toene) steckt in `jump()`; Wunsch: wie ein Punk-Bassist, nie wie MIDI.
 - `tools/design/scene.py` (Blender, `pip install bpy shapely opencv-python-headless`): `python3 city.py`, dann `scene.py 2250 44 ZIEL.png dark|lit|slider`
   -> `res/gui/dark.jpg`, `lit.jpg`, `lever.png`; schreibt `src/Places.h`.
 

@@ -27,6 +27,11 @@ struct String {
         static const float V[] = { -3, -2, -5.7f, -11.9f, -15.6f, -18.4f, -22, -24, -23, -20.5f, -19, -25, -35 }, M[] = { -4, 0, -2, -7, -9.5f, -11.5f, -12, -10.5f, -8, -7, -7, -12, -22 }, O[] = { 0, 0, -4, -11, -15, -19, -23, -26, -27, -27, -28, -34, -44 };
         const float *t = mode == 0 ? V : mode == 1 ? M : O; if (hz <= F[0]) return t[0]; for (int i = 1; i < 13; i++) if (hz < F[i]) return t[i - 1] + (t[i] - t[i - 1]) * std::log(hz / F[i - 1]) / std::log(F[i] / F[i - 1]); return t[12] - 12 * std::log2(hz / F[12]);
     }
+    /* a pick near the bridge takes the lows away and quacks: a player with a pick digs in and turns the bass up. In dB: weight below, less quack, the click stays */
+    static float weight(float hz)
+    {
+        static const float F[] = { 45, 110, 200, 420, 800, 1700, 3000, 6000 }, D[] = { 6, 5.5f, 2.5f, -2, -5.5f, -5, 2.5f, 3 }; if (hz <= F[0]) return D[0]; for (int i = 1; i < 8; i++) if (hz < F[i]) return D[i - 1] + (D[i] - D[i - 1]) * std::log(hz / F[i - 1]) / std::log(F[i] / F[i - 1]); return D[7];
+    }
     void init(int s) { static const float o[4] = { 41.2034f, 55.f, 73.4162f, 97.9989f }, b[4] = { 9e-5f, 6e-5f, 4e-5f, 3e-5f }; open = f = to = o[s & 3]; stiff = b[s & 3]; seed = 77u + (uint32_t)s * 7919u; quiet(); }
     void quiet() { for (int p = 0; p < 2; p++) for (int m = 0; m < NM; m++) re[p][m] = im[p][m] = 0; rel = relNow = 300; phase = 9; thump = squeak = pull = 0; loud = 0; idle = 1 << 20; dirty = true; }
     void pluck(float hz, float v, float human, int pick = 0)      /* pick 1: a stroke down, 2: up, a little lighter and thinner */
@@ -54,7 +59,7 @@ struct String {
     {
         const float wide = edge > .5f ? .0028f : k.mode == 1 ? .007f : .012f, soft = .55f + .45f * vel, cut = 260 * std::pow(40.f, k.tone); float a = 1, b = 0; if (k.pickup == 1) b = .8f; else if (k.pickup == 2) { a = 0; b = 1.5f; } else if (k.pickup == 3) { a = .75f; b = -1.2f; }
         for (int m = 0; m < NM; m++) {
-            const float h = (float)(m + 1), fr = h * now, wf = h * PI * wide / (L * soft), wp = h * PI * .011f / L; hit[m] = m < n ? std::sin(h * PI * at / L) * std::sin(wf) / wf : 0;
+            const float h = (float)(m + 1), fr = h * now, wf = h * PI * wide / (L * soft), wp = h * PI * .011f / L; hit[m] = m < n ? std::sin(h * PI * at / L) * std::sin(wf) / wf * (edge > .5f ? std::pow(10.f, .05f * weight(fr)) : 1.f) : 0;
             const float q = a * std::sin(h * PI * .19f / L) + b * std::sin(h * PI * .085f / L), lp = 1 / std::sqrt(1 + (fr / cut) * (fr / cut) * (fr / cut) * (fr / cut));
             hear[m] = m < n ? (fr / 55.f) * q * (std::sin(wp) / wp) * lp * std::pow(10.f, .05f * db(fr, k.mode)) : 0;
         }

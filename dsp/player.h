@@ -56,7 +56,7 @@ struct Player {
     int jump(long long step)
     {
         const int per = octaves() == 2 ? 4 : 2, in = (int)(((step % (per * 4)) + per * 4) % (per * 4)); const bool h = high; const int n = h && root + 12 <= 108 ? root + 12 : root; clock++; up = h; strokes++;
-        arm += -.10f * arm + .075f * rnd(seed); float v = rootVel * (1 + arm + .09f * rnd(seed)) * (h ? .84f + .11f * rnd(seed) : in == 0 ? 1.05f : in == per * 2 ? 1.02f : .95f) * (strokes == 1 ? .72f : 1.f /* (after a rest SQUEEZE lets the first one through) */); const float luck = .5f + .5f * rnd(seed);
+        arm += -.10f * arm + .075f * rnd(seed); float v = rootVel * (1 + arm + .09f * rnd(seed)) * (h ? .80f + .11f * rnd(seed) : in == 0 ? 1.05f : in == per * 2 ? 1.02f : .95f) * (strokes == 1 ? .72f : 1.f /* (after a rest SQUEEZE lets the first one through) */); const float luck = .5f + .5f * rnd(seed);
         if (luck < .10f && strokes > 2) v = rootVel * 1.13f;      /* a dig */
         const bool chk = h && luck > .93f && strokes > 6 && !ghost && !dead; ghost = chk; if (chk) v *= .72f; v = std::max(.22f, std::min(1.12f, v));
         const int i = strike(n, root, v, rootCh, !h); s[i].to = s[i].f *= 1 + .0016f * rnd(seed) + .0009f * v; if (held == 0 && slot[i].key) { slot[i].key = false; slot[i].ped = true; }
