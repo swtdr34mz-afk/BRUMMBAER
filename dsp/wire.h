@@ -9,7 +9,7 @@ namespace bb
 {
 constexpr int NM = 64, STEP = 32; constexpr float SR = 48000.f, PI = 3.14159265f;
 /* how fast the finger lets go: a hard stroke, and what a soft one takes longer; how far it pulls */
-constexpr float LET = .0005f, SOFT = .0012f, FAR = 1.85f;
+constexpr float LET = .0005f, SOFT = .0012f, FAR = 1.4f;
 inline float rnd(uint32_t &s) { s = s * 1664525u + 1013904223u; return (float)(int32_t)s / 2147483648.f; }
 /* what the string is and how it is heard; the same for all strings */
 struct Sound { int mode = 0, pickup = 0; float tone = 1, damp = 0, sponge = 0, noise = .5f; };
