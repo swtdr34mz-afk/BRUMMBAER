@@ -9,7 +9,7 @@
 #include "SwtdTuning.h"
 
 namespace bbp {
-enum Param { MODE, PICKUP, VOL, TONE, MUTE, COMP, DRIVE, SYNTH, SPACE, WOW, NOISE, SPONGE, LEGATO, SLIDE, MPE, NPARAM };
+enum Param { MODE, PICKUP, VOL, TONE, MUTE, COMP, DRIVE, SYNTH, SPACE, WOW, NOISE, SPONGE, LEGATO, SLIDE, MPE, PICK, OCTAVE, NPARAM };
 juce::String shownAs(int param, float value);
 inline bool ofTheSound(int p) { return p != VOL && p != MPE; }
 inline bool isChoice(int p) { return p <= PICKUP || p >= SPONGE; }
@@ -17,7 +17,7 @@ struct Def { const char *id, *name; float lo, hi, def; };
 inline const Def DEF[NPARAM] = {
     { "mode", "MODE", 0, 2, 0 }, { "pickup", "PICKUP", 0, 3, 0 }, { "vol", "VOLUME", -30, 12, 0 }, { "tone", "TONE", 0, 1, 1 }, { "mute", "MUTE", 0, 1, 0 },
     { "comp", "SQUEEZE", 0, 1, 0 }, { "drive", "DRIVE", 0, 1, 0 }, { "synth", "SYNTH", 0, 1, 0 }, { "space", "SPACE", 0, 1, 0 }, { "wow", "WOW", 0, 1, 0 }, { "noise", "NOISE", 0, 1, .5f },
-    { "sponge", "SPONGE", 0, 1, 0 }, { "legato", "LEGATO", 0, 1, 0 }, { "slide", "SLIDE", 0, 1, 0 }, { "mpe", "MPE", 0, 1, 0 } };
+    { "sponge", "SPONGE", 0, 1, 0 }, { "legato", "LEGATO", 0, 1, 0 }, { "slide", "SLIDE", 0, 1, 0 }, { "mpe", "MPE", 0, 1, 0 }, { "pick", "PICK", 0, 1, 0 }, { "octave", "OCTAVE", 0, 2, 0 } };
 /* MUTE as the lever shows it (OFF 0, LIGHT in the middle, HEAVY 1) and as the string feels it */
 inline float feltOf(float lever) { return lever < .5f ? .66f * lever : .33f + 1.34f * (lever - .5f); }
 inline float leverOf(float felt) { return felt < .33f ? felt / .66f : .5f + (felt - .33f) / 1.34f; }

@@ -10,6 +10,7 @@ juce::String bbp::shownAs(int p, float v)
     const int i = juce::roundToInt(v);
     if (p == MODE) { const char *n[] = { "VINTAGE", "MODERN", "OFFWORLD" }; return n[juce::jlimit(0, 2, i)]; }
     if (p == PICKUP) { const char *n[] = { "NECK", "BOTH", "BRIDGE", "GROWL" }; return n[juce::jlimit(0, 3, i)]; }
+    if (p == OCTAVE) { const char *n[] = { "OFF", "1/8", "1/16" }; return n[juce::jlimit(0, 2, i)]; }
     if (isChoice(p)) return v > .5f ? "ON" : "OFF";
     if (p == VOL) return (v > .05f ? "+" : "") + juce::String(v, 1) + " dB";
     if (p == MUTE) { if (v < .004f) return "OFF"; if (std::abs(v - .5f) < .004f) return "LIGHT"; if (v > .996f) return "HEAVY"; }
@@ -49,7 +50,7 @@ void BassProcessor::prepareToPlay(double sr, int)
 void BassProcessor::controls()
 {
     auto &k = player.k; k.mode = choice(MODE); k.pickup = choice(PICKUP); k.tone = value(TONE); k.comp = value(COMP); k.drive = value(DRIVE); k.synth = value(SYNTH); k.space = value(SPACE); k.wow = value(WOW); k.noise = value(NOISE);
-    k.sponge = value(SPONGE) > .5f; k.legato = value(LEGATO) > .5f; k.slide = value(SLIDE) > .5f; k.mpe = value(MPE) > .5f; const float m = value(MUTE); k.mute = feltOf(m); if (std::abs(m - muteWas) > 1e-5f || forget.exchange(false)) { muteWas = m; player.keyMute = -1; }
+    k.sponge = value(SPONGE) > .5f; k.legato = value(LEGATO) > .5f; k.slide = value(SLIDE) > .5f; k.mpe = value(MPE) > .5f; k.pick = value(PICK) > .5f; k.oct = choice(OCTAVE); const float m = value(MUTE); k.mute = feltOf(m); if (std::abs(m - muteWas) > 1e-5f || forget.exchange(false)) { muteWas = m; player.keyMute = -1; }
 }
 void BassProcessor::more()
 {
@@ -69,7 +70,7 @@ void BassProcessor::handle(const juce::MidiMessage &m)
 }
 void BassProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer &midi)
 {
-    juce::ScopedNoDenormals nd; const int n = buf.getNumSamples(); tuning.update(); player.semis = tuning.semis;
+    juce::ScopedNoDenormals nd; const int n = buf.getNumSamples(); tuning.update(); player.semis = tuning.semis; controls();
     float *l = buf.getNumChannels() > 0 ? buf.getWritePointer(0) : nullptr, *r = buf.getNumChannels() > 1 ? buf.getWritePointer(1) : nullptr; if (l == nullptr) return;
     const float to = juce::Decibels::decibelsToGain(value(VOL), -30.0f), kv = 1 - std::exp(-1.f / (.02f * (float)getSampleRate()));
     auto out = [&](int from, int till) {
@@ -80,6 +81,8 @@ void BassProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer
             vol += (to - vol) * kv; x *= vol; y *= vol; guard.run(x, y); auto safe = [](float v) { return v > .9f ? .9f + .07f * std::tanh((v - .9f) / .07f) : v < -.9f ? -.9f + .07f * std::tanh((v + .9f) / .07f) : v; }; x = safe(x); y = safe(y);
             if (r != nullptr) { l[i] = x; r[i] = y; } else l[i] = .5f * (x + y);
         } };
+    /* where the song is when the next stroke of the engine is heard */
+    player.rolling = false; if (auto *h = getPlayHead()) if (const auto at = h->getPosition()) { if (const auto b = at->getBpm(); b && *b > 1) player.bpm = juce::jlimit(20.0, 999.0, *b); if (const auto q = at->getPpqPosition(); q && at->getIsPlaying()) { player.rolling = true; player.beat = *q + ((double)wrote - readAt) / 48000.0 * player.bpm / 60; } }
     int pos = 0; for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; const auto m = meta.getMessage(); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1)) handle(m); }
     if (pos < n) out(pos, n); for (int ch = 2; ch < buf.getNumChannels(); ch++) buf.clear(ch, 0, n);
 }
@@ -96,7 +99,7 @@ void BassProcessor::getStateInformation(juce::MemoryBlock &dest)
 }
 void BassProcessor::setStateInformation(const void *data, int size)
 {
-    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); midiLearn.load(t, *this); apvts.replaceState(t); }
+    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); midiLearn.load(t, *this); for (int p = PICK; p < NPARAM; p++) if (!t.getChildWithProperty("id", DEF[p].id).isValid()) t.appendChild(juce::ValueTree("PARAM", { { "id", DEF[p].id }, { "value", DEF[p].def } }), nullptr); /* (a project from before 1.4) */ apvts.replaceState(t); }
 }
 juce::AudioProcessorEditor *BassProcessor::createEditor() { return new BassEditor(*this); }
 juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new BassProcessor(); }
