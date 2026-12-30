@@ -10,12 +10,15 @@ namespace bb
 constexpr int NM = 64, STEP = 32; constexpr float SR = 48000.f, PI = 3.14159265f;
 /* how fast the finger lets go: a hard stroke, and what a soft one takes longer; how far it pulls */
 constexpr float LET = .0005f, SOFT = .0012f, FAR = 1.4f;
+/* the same for a pick, and its click on the winding */
+constexpr float PICKLET = .00016f, PICKCLICK = .30f;
 inline float rnd(uint32_t &s) { s = s * 1664525u + 1013904223u; return (float)(int32_t)s / 2147483648.f; }
 /* what the string is and how it is heard; the same for all strings */
 struct Sound { int mode = 0, pickup = 0; float tone = 1, damp = 0, sponge = 0, noise = .5f; };
 struct String {
     float re[2][NM] {}, im[2][NM] {}, cr[2][NM] {}, ci[2][NM] {}, hit[NM] {}, hear[NM] {}, comb[NM] {};
     float open = 41.2f, stiff = 9e-5f, f = 41.2f, to = 41.2f, glide = 1, bend = 1, bent = 1, rel = 300, relNow = 300, touch = 0, touchNow = 0, damp = 0, sharp = 0, vel = 0, phase = 9, thump = 0, squeak = 0, nz = 0, loud = 0, slack = 0, pull = 0, far = 0, lean[2] {}; int n = NM, idle = 1 << 20; bool dirty = true; uint32_t seed = 77;
+    float edge = 0;      /* 0: a finger, 1: a pick - thin and hard, nearer to the bridge, gone at once */
     float at = .13f, fMade = 0, dMade = -1, rMade = -1, tMade = -1;
     /* the tone of the instrument: measured, in dB over frequency (tools/sound) */
     static float db(float hz, int mode)
@@ -26,7 +29,10 @@ struct String {
     }
     void init(int s) { static const float o[4] = { 41.2034f, 55.f, 73.4162f, 97.9989f }, b[4] = { 9e-5f, 6e-5f, 4e-5f, 3e-5f }; open = f = to = o[s & 3]; stiff = b[s & 3]; seed = 77u + (uint32_t)s * 7919u; quiet(); }
     void quiet() { for (int p = 0; p < 2; p++) for (int m = 0; m < NM; m++) re[p][m] = im[p][m] = 0; rel = relNow = 300; phase = 9; thump = squeak = pull = 0; loud = 0; idle = 1 << 20; dirty = true; }
-    void pluck(float hz, float v, float human) { to = f = hz; glide = 1; rel = 0; touch = 0; vel = v; phase = 0; pull = far = FAR * v * (.65f + .35f * v); thump = .05f * v; at = (.125f + .035f * human * rnd(seed)); sharp = .0045f * v * v; idle = 0; slack = human * rnd(seed); dirty = true; }
+    void pluck(float hz, float v, float human, int pick = 0)      /* pick 1: a stroke down, 2: up, a little lighter and thinner */
+    {
+        if (pick == 2) v *= .93f; edge = pick ? 1.f : 0.f;  to = f = hz; glide = 1; rel = 0; touch = 0; vel = v; phase = 0; pull = far = FAR * v * (.65f + .35f * v); thump = .05f * v; at = pick ? (pick == 2 ? .086f : .098f) + .012f * human * rnd(seed) : (.125f + .035f * human * rnd(seed)); if (pick) thump = PICKCLICK * v; sharp = .0045f * v * v; idle = 0; slack = human * rnd(seed); dirty = true;
+    }
     void slur(float hz, float v, float seconds) { const float way = std::fabs(12 * std::log2(hz / f)); to = hz; glide = 1 - std::exp(-(float)STEP / SR / std::max(.0015f, seconds * .35f)); rel = 0; touch = 0; if (seconds < .03f) thump = .22f * v; else squeak = std::min(1.f, .25f + .06f * way); idle = 0; }
     void make(const Sound &k)
     {
@@ -46,7 +52,7 @@ struct String {
     /* where the finger plucks and where the pickups listen */
     void hearing(const Sound &k, float L, float now)
     {
-        const float wide = k.mode == 1 ? .007f : .012f, soft = .55f + .45f * vel, cut = 260 * std::pow(40.f, k.tone); float a = 1, b = 0; if (k.pickup == 1) b = .8f; else if (k.pickup == 2) { a = 0; b = 1.5f; } else if (k.pickup == 3) { a = .75f; b = -1.2f; }
+        const float wide = edge > .5f ? .0028f : k.mode == 1 ? .007f : .012f, soft = .55f + .45f * vel, cut = 260 * std::pow(40.f, k.tone); float a = 1, b = 0; if (k.pickup == 1) b = .8f; else if (k.pickup == 2) { a = 0; b = 1.5f; } else if (k.pickup == 3) { a = .75f; b = -1.2f; }
         for (int m = 0; m < NM; m++) {
             const float h = (float)(m + 1), fr = h * now, wf = h * PI * wide / (L * soft), wp = h * PI * .011f / L; hit[m] = m < n ? std::sin(h * PI * at / L) * std::sin(wf) / wf : 0;
             const float q = a * std::sin(h * PI * .19f / L) + b * std::sin(h * PI * .085f / L), lp = 1 / std::sqrt(1 + (fr / cut) * (fr / cut) * (fr / cut) * (fr / cut));
@@ -62,10 +68,10 @@ struct String {
         /* a new note begins where the finger lets go: the string already stands pulled aside (the rest position under a steady
          * force, i e / (1 - c) for each partial). Pulling it in real time cost 14 ms and swelled. */
         if (pull > 0) { for (int p = 0; p < 2; p++) for (int m = 0; m < n; m++) { const float x = 1 - cr[p][m], y = -ci[p][m], q = pull * push * (p ? .55f : 1.f) * hit[m] / (x * x + y * y); re[p][m] += q * y; im[p][m] += q * x; } pull = 0; }
-        const float let = 1 / (SR * (LET + SOFT * (1 - vel)));
+        const float let = 1 / (SR * (edge > .5f ? PICKLET + .0004f * (1 - vel) : LET + SOFT * (1 - vel))), grain = edge > .5f ? .85f : .35f, fade = edge > .5f ? .9915f : .9965f;
         for (int i = 0; i < STEP; i++) {
             float F = 0; if (phase < 1) { phase += let; F = phase < 1 ? far * (.5f + .5f * std::cos(PI * phase)) : 0; }
-            nz += (rnd(seed) - nz) * .35f; thump *= .9965f; squeak *= .9997f; const float e = (F * (1 + nz * .024f * k.noise) + thump * nz * .5f * k.noise + squeak * nz * .10f * k.noise) * push;
+            nz += (rnd(seed) - nz) * grain; thump *= fade; squeak *= .9997f; const float e = (F * (1 + nz * .024f * k.noise) + thump * nz * .5f * k.noise + squeak * nz * .10f * k.noise) * push;
             float y = 0; for (int p = 0; p < 2; p++) { float *R = re[p], *I = im[p]; const float *A = cr[p], *Q = ci[p], g = p ? .8f : 1.f, eh = p ? .55f * e : e; float s = 0; for (int m = 0; m < c; m++) { const float r = R[m] * A[m] - I[m] * Q[m], j = R[m] * Q[m] + I[m] * A[m] + eh * hit[m]; R[m] = r; I[m] = j; s += j * hear[m]; } y += g * (s - lean[p] * (p ? .55f : 1.f) * F * push); }      /* (a string held still is silent) */
             y *= .9f; y += nl * y * y / (1 + std::fabs(y)); peak = std::max(peak, std::fabs(y)); out[i] += y;
         }

@@ -65,17 +65,18 @@ void Control::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDet
 }
 
 Lamp::Lamp(Panel &p, int pr) : param(pr), panel(p) { setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle(DEF[pr].name); }
-void Lamp::tick(float dt) { const float to = panel.proc.value(param) > .5f || (param == SLIDE && panel.proc.player.slideKey) ? 1.0f : 0.0f; glow = glow < 0 ? to : glow + (to - glow) * juce::jmin(1.0f, dt * 14); if (std::abs(glow - to) < .01f) glow = to; const bool l = panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex()); if (std::abs(glow - shown) > .004f || l != learning) { learning = l; repaint(); } }
+void Lamp::tick(float dt) { const float to = panel.proc.value(param) > .5f || (param == SLIDE && panel.proc.player.slideKey) || (param == OCTAVE && panel.proc.player.octKey) ? 1.0f : 0.0f; glow = glow < 0 ? to : glow + (to - glow) * juce::jmin(1.0f, dt * 14); if (std::abs(glow - to) < .01f) glow = to; const bool l = panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex()); if (std::abs(glow - shown) > .004f || l != learning || step != panel.proc.choice(param)) { step = panel.proc.choice(param); learning = l; repaint(); } }
+juce::String Lamp::text() const { const int i = param == OCTAVE ? panel.proc.choice(param) : 0; return i > 0 ? "OCT " + shownAs(param, (float)i) : juce::String(DEF[param].name); }
 void Lamp::paint(juce::Graphics &g)
 {
     shown = glow; const float k = juce::jmax(0.0f, glow), y = (float)getHeight() * .5f; const juce::Point<float> c(13, y);
     if (k > 0) { juce::ColourGradient h(AMBER.withAlpha(.42f * k), c, AMBER.withAlpha(0.0f), c.translated(13, 0), true); g.setGradientFill(h); g.fillEllipse(juce::Rectangle<float>(26, 26).withCentre(c)); }
     g.setColour(Colour(0xff08090a)); g.fillEllipse(juce::Rectangle<float>(11, 11).withCentre(c)); g.setColour(Colour(0xff6d6f72)); g.drawEllipse(juce::Rectangle<float>(11, 11).withCentre(c), 1.1f);
     { juce::ColourGradient d(Colour(0xff3a1a0c).interpolatedWith(Colour(0xfffff0dc), k), c.translated(-1, -1.4f), Colour(0xff1c0c06).interpolatedWith(Colour(0xffff7a2a), k), c.translated(4, 4), true); g.setGradientFill(d); g.fillEllipse(juce::Rectangle<float>(7.6f, 7.6f).withCentre(c)); }
-    g.setFont(panel.font(14.5f, .07f)); g.setColour(PRINT.interpolatedWith(Colour(0xffffd9bd), k)); g.drawText(DEF[param].name, getLocalBounds().toFloat().withTrimmedLeft(25), juce::Justification::centredLeft, false);
+    g.setFont(panel.font(14.5f, .07f)); g.setColour(PRINT.interpolatedWith(Colour(0xffffd9bd), k)); g.drawText(text(), getLocalBounds().toFloat().withTrimmedLeft(25), juce::Justification::centredLeft, false);
     if (learning) { g.setColour(GLOW); g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1), 5, 1.8f); }
 }
-void Lamp::mouseDown(const juce::MouseEvent &e) { if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(param)); return; } panel.set(param, panel.proc.value(param) > .5f ? 0.0f : 1.0f); panel.say(juce::String(DEF[param].name) + "   " + shownAs(param, panel.proc.value(param))); }
+void Lamp::mouseDown(const juce::MouseEvent &e) { if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(param)); return; } panel.set(param, (float)((panel.proc.choice(param) + 1) % ((int)DEF[param].hi + 1))); panel.say(juce::String(DEF[param].name) + "   " + shownAs(param, panel.proc.value(param))); }
 
 Shine::Shine(Panel &p, int w) : which(w), panel(p) { setInterceptsMouseClicks(false, false); }
 void Shine::tick(float dt)
@@ -109,7 +110,9 @@ Panel::Panel(BassProcessor &p) : proc(p), strings(*this)
     strings.setBounds(330, 250, W - 330, 260); addAndMakeVisible(strings);
     for (int i = 0; i < 10; i++) { auto *q = controls.add(new Control(*this, AT[i], i)); q->setBounds(juce::Rectangle<int>(96, 96).withCentre(pt(places::CAP[i]).roundToInt())); addAndMakeVisible(q); }
     { auto *q = controls.add(new Control(*this, MUTE, LEVER)); const auto a = pt(places::SLIDE0), b = pt(places::SLIDE1); q->setBounds(juce::roundToInt(a.x) - 38, juce::roundToInt(a.y) - 30, 80, juce::roundToInt(b.y - a.y) + 60); addAndMakeVisible(q); }
-    { const int x[4] = { 569, 672, 772, 860 }, w[4] = { 94, 94, 78, 68 }, pr[4] = { SPONGE, LEGATO, SLIDE, MPE }; for (int i = 0; i < 4; i++) { auto *a = lamps.add(new Lamp(*this, pr[i])); a->setBounds(x[i], 946, w[i], 30); addAndMakeVisible(a); } }
+    { /* one row from the left edge of SAVE to the right edge of the display, the same gap everywhere */
+        const int pr[6] = { PICK, OCTAVE, SPONGE, LEGATO, SLIDE, MPE }; float w[6], all = 0; for (int i = 0; i < 6; i++) all += w[i] = 18 + juce::GlyphArrangement::getStringWidth(font(14.5f, .07f), DEF[pr[i]].name);
+        const float gap = ((float)DISPLAY.getRight() - SAVE.getX() - all) / 5; float x = (float)SAVE.getX() - 7; for (int i = 0; i < 6; i++) { auto *a = lamps.add(new Lamp(*this, pr[i])); a->setBounds(juce::roundToInt(x), 946, juce::roundToInt(w[i] + juce::jmin(gap, 16.0f)), 30); addAndMakeVisible(a); x += w[i] + gap; } }
     help.withManual(kManual, "BRUMMBAER"); help.withZoom(); help.setBounds(984, 885, 30, 30); addAndMakeVisible(help); kofi.setBounds(1026, 885, 30, 30); addAndMakeVisible(kofi);
     entry.setBounds(NAME.reduced(3, 4)); entry.setFont(font(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", ICE.withAlpha(.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff061014)); entry.setColour(juce::TextEditor::outlineColourId, GLOW.withAlpha(.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, GLOW); entry.setColour(juce::TextEditor::textColourId, ICE);
@@ -136,7 +139,7 @@ void Panel::paint(juce::Graphics &g)
     { auto f = font(21, .05f); if (const float w = juce::GlyphArrangement::getStringWidth(f, t), room = (float)NAME.getWidth() - 8; w > room) f = f.withHeight(juce::jmax(12.0f, 21 * room / w)); g.setFont(f); } glowText(g, t, NAME.toFloat(), ICE, GLOW);
     auto arrow = [&](juce::Rectangle<int> b, float d) { const auto c = b.getCentre().toFloat(); juce::Path p; p.addTriangle(c.x - d * 4, c.y - 7, c.x - d * 4, c.y + 7, c.x + d * 7, c.y); g.setColour(GLOW.withAlpha(.9f)); g.fillPath(p); }; arrow(PREV, -1); arrow(NEXT, 1);
     { const auto b = SAVE.toFloat().reduced(1); g.setColour(Colour(0xff060809).withAlpha(.75f)); g.fillRoundedRectangle(b, 5); g.setColour(PRINT.withAlpha(.7f)); g.drawRoundedRectangle(b, 5, 1.2f); g.setFont(font(15, .08f)); g.setColour(Colour(0xffe2dccd)); g.drawText(entry.isVisible() ? "OK" : "SAVE", b, juce::Justification::centred, false); }
-    { if (tag.isValid()) { g.setOpacity(.72f); g.drawImage(tag, juce::Rectangle<float>(963, 954, 114, 14), juce::RectanglePlacement::centred); } g.setOpacity(1); g.setFont(font(12.5f, .16f)); g.setColour(PRINT.withAlpha(.92f)); g.drawText("BRUMMB" + juce::String::charToString(0xC4) + "R", juce::Rectangle<float>(415, 950, 130, 22), juce::Justification::centred, false); }
+    { if (tag.isValid()) { g.setOpacity(.72f); g.drawImage(tag, juce::Rectangle<float>(963, 954, 114, 14), juce::RectanglePlacement::centred); } g.setOpacity(1); }
 }
 void Panel::show(int p) { shown = p; repaint(DISPLAY.expanded(2)); }
 void Panel::say(const juce::String &t, double ms) { note = t; noteEnd = juce::Time::getMillisecondCounterHiRes() + ms; repaint(DISPLAY.expanded(2)); }

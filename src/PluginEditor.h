@@ -23,12 +23,12 @@ public:
 private:
     float now() const; Panel &panel; float start = 0, drawn = -1; bool open = false, learning = false;
 };
-class Lamp : public juce::Component       /* SPONGE, LEGATO, SLIDE, MPE */
+class Lamp : public juce::Component       /* PICK, OCTAVE, SPONGE, LEGATO, SLIDE, MPE */
 {
 public:
-    Lamp(Panel &, int param); void paint(juce::Graphics &) override; void mouseDown(const juce::MouseEvent &) override; void tick(float dt); const int param;
+    Lamp(Panel &, int param); juce::String text() const; void paint(juce::Graphics &) override; void mouseDown(const juce::MouseEvent &) override; void tick(float dt); const int param;
 private:
-    Panel &panel; float glow = -1, shown = -1; bool learning = false;
+    Panel &panel; int step = 0; float glow = -1, shown = -1; bool learning = false;
 };
 class Shine : public juce::Component      /* a light on the bass: a pickup's strip, an opening */
 {
