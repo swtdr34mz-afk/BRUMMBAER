@@ -10,6 +10,8 @@ static const swtd::TipText kTips[] = {
     { "MUTE", u8"Pushes a piece of felt under the strings while you play: OFF, LIGHT, HEAVY and everything in between. The mod wheel adds to it, the keys C-1, C#-1 and D-1 switch it. SHIFT: no catching." },
     { "PICK", u8"A pick instead of the finger: a hard click, bright and wiry. Fast notes go down and up by themselves." },
     { "OCTAVE", u8"Hold one key: the bass jumps between it and its octave in the song's time, in eighths or sixteenths. Post-punk in one finger. Holding G-1 does the same for as long as you hold it. Click for the next one." },
+    { "LATCH", u8"A key stays down after you let go, until you press the next one. It also stops with the song. With OCTAVE he plays on alone while you turn the knobs, until you press the same key again." },
+    { "MONO", u8"One note at a time: a new key mutes the last one and is plucked fresh. LEGATO binds them instead. Let go and it falls back to the key you still hold." },
     { "SPONGE", u8"A kitchen sponge instead of the felt: wider, softer, drier. Only heard when MUTE is up." },
     { "LEGATO", u8"A key you hold binds the next one: hammered on, no new pluck, and back when you let go." },
     { "SLIDE", u8"From the note you hold the finger slides to the next one. Holding E-1 does the same for as long as you hold it." },

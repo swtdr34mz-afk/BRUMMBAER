@@ -50,7 +50,7 @@ void BassProcessor::prepareToPlay(double sr, int)
 void BassProcessor::controls()
 {
     auto &k = player.k; k.mode = choice(MODE); k.pickup = choice(PICKUP); k.tone = value(TONE); k.comp = value(COMP); k.drive = value(DRIVE); k.synth = value(SYNTH); k.space = value(SPACE); k.wow = value(WOW); k.noise = value(NOISE);
-    k.sponge = value(SPONGE) > .5f; k.legato = value(LEGATO) > .5f; k.slide = value(SLIDE) > .5f; k.mpe = value(MPE) > .5f; k.pick = value(PICK) > .5f; k.oct = choice(OCTAVE); const float m = value(MUTE); k.mute = feltOf(m); if (std::abs(m - muteWas) > 1e-5f || forget.exchange(false)) { muteWas = m; player.keyMute = -1; }
+    k.sponge = value(SPONGE) > .5f; k.legato = value(LEGATO) > .5f; k.slide = value(SLIDE) > .5f; k.mpe = value(MPE) > .5f; k.pick = value(PICK) > .5f; k.oct = choice(OCTAVE); k.mono = value(MONO) > .5f; k.latch = value(LATCH) > .5f; const float m = value(MUTE); k.mute = feltOf(m); if (std::abs(m - muteWas) > 1e-5f || forget.exchange(false)) { muteWas = m; player.keyMute = -1; }
 }
 void BassProcessor::more()
 {
@@ -82,7 +82,8 @@ void BassProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer
             if (r != nullptr) { l[i] = x; r[i] = y; } else l[i] = .5f * (x + y);
         } };
     /* where the song is when the next stroke of the engine is heard */
-    player.rolling = false; if (auto *h = getPlayHead()) if (const auto at = h->getPosition()) { if (const auto b = at->getBpm(); b && *b > 1) player.bpm = juce::jlimit(20.0, 999.0, *b); if (const auto q = at->getPpqPosition(); q && at->getIsPlaying()) { player.rolling = true; player.beat = *q + ((double)wrote - readAt) / 48000.0 * player.bpm / 60; } }
+    const bool rolled = player.rolling; player.rolling = false; if (auto *h = getPlayHead()) if (const auto at = h->getPosition()) { if (const auto b = at->getBpm(); b && *b > 1) player.bpm = juce::jlimit(20.0, 999.0, *b); if (const auto q = at->getPpqPosition(); q && at->getIsPlaying()) { player.rolling = true; player.beat = *q + ((double)wrote - readAt) / 48000.0 * player.bpm / 60; } }
+    if (rolled && !player.rolling) player.unlatch();      /* the song stops: what LATCH holds stops too */
     int pos = 0; for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; const auto m = meta.getMessage(); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1)) handle(m); }
     if (pos < n) out(pos, n); for (int ch = 2; ch < buf.getNumChannels(); ch++) buf.clear(ch, 0, n);
 }
