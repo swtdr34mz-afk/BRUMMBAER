@@ -114,13 +114,13 @@ def wound(n,r):
 for i,(y,r) in enumerate(zip(SY,(.036,.030,.024,.018))):
     a=(-9,y*.80,SZ-.03);b=(BR+.55,y,SZ); L=math.dist(a,b); cyl((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,L,wound(i,r),(0,math.pi/2,math.atan2(b[1]-a[1],b[0]-a[0])),20)
 # Regler
-for x,y,r,l,an in((-1.22,-1.10,.18,'MODE',2.3),(-.40,-1.10,.17,'PICKUP',.6),(2.10,-1.10,.17,'TONE',.9),(2.86,-1.10,.17,'VOLUME',-.7)):
-    if not r: continue
+def regler(x,y,r,l):
     cyl(x,y,TOP+.02,r*1.22,.03,dark,bev=.01); k=cyl(x,y,TOP+.15,r,.26,black,v=48,bev=.03)
     for j in range(24):
         a=j*math.tau/24+random.uniform(-.01,.01); cyl(x+r*math.cos(a),y+r*math.sin(a),TOP+.13,.012,.18,black,v=10)
     cyl(x,y,TOP+.284,r*.74,.012,steel,bev=.004)
     text(l,x,y+(r+.13),TOP+.003,.088)
+for q in((-1.22,-1.10,.18,'MODE'),(-.40,-1.10,.17,'PICKUP'),(2.10,-1.10,.17,'TONE'),(2.86,-1.10,.17,'VOLUME')): regler(*q)
 text('MUTE',DX,-1.41,TOP+.003,.088)
 # der Sticker auf dem langen Horn (sticker.png aus sticker.py): Vinyl, eine Ecke steht ab, zwei kleine Blasen
 def sticker(cx,cy,w,deg):
@@ -185,15 +185,17 @@ for px,l in RK:
     c=world(px,938,RZ); r=.165; cyl(c.x,c.y,RZ+.03,r*1.22,.03,dark,bev=.01); cyl(c.x,c.y,RZ+.15,r,.24,black,v=48,bev=.03)
     for j in range(24): a=j*math.tau/24+random.uniform(-.01,.01); cyl(c.x+r*math.cos(a),c.y+r*math.sin(a),RZ+.13,.012,.16,black,v=10)
     cyl(c.x,c.y,RZ+.275,r*.74,.012,steel,bev=.004); c=world(px,880,RZ); text(l,c.x,c.y,RZ+.017,.088,rot=RA)
+regler(.42,-1.10,.17,'SWING')      # zuletzt, damit der Zufall der anderen Teile gleich bleibt
 S.render.engine='CYCLES';S.cycles.samples=SPP;S.cycles.use_denoising=True;S.cycles.max_bounces=5;S.cycles.device='CPU';S.cycles.use_adaptive_sampling=True
 S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast' if 'AgX - Medium High Contrast' in [l.name for l in type(S.view_settings).bl_rna.properties['look'].enum_items] else 'None';S.view_settings.exposure=.3
 
 KN=[(2.86,-1.10,.17),(2.10,-1.10,.17),(-.40,-1.10,.17),(-1.22,-1.10,.18)]      # VOLUME TONE PICKUP MODE
+SW=(.42,-1.10,.17)      # SWING, am Ende der Liste
 def f(p): return '{ %.2ff, %.2ff }'%p
 if PASS in('dark','places'):
-    caps=[pix(x,y,TOP+.29) for x,y,_ in KN]+[pix(*world(px,938,RZ).xy,RZ+.28) for px,_ in RK]; rad=[abs(pix(x+r,y,TOP+.29)[0]-pix(x,y,TOP+.29)[0]) for x,y,r in KN]+[abs(pix(.165,0,RZ+.28)[0]-pix(0,0,RZ+.28)[0])]*6
+    caps=[pix(x,y,TOP+.29) for x,y,_ in KN]+[pix(*world(px,938,RZ).xy,RZ+.28) for px,_ in RK]+[pix(SW[0],SW[1],TOP+.29)]; rad=[abs(pix(x+r,y,TOP+.29)[0]-pix(x,y,TOP+.29)[0]) for x,y,r in KN]+[abs(pix(.165,0,RZ+.28)[0]-pix(0,0,RZ+.28)[0])]*6+[abs(pix(SW[0]+SW[2],SW[1],TOP+.29)[0]-pix(*SW[:2],TOP+.29)[0])]
     L=['/* where things are in the window: written by tools/design/scene.py */','#pragma once','namespace places {','struct At { float x, y; };']
-    L.append('inline constexpr At CAP[10] = { '+', '.join(f(p) for p in caps)+' };'); L.append('inline constexpr float CAPR[10] = { '+', '.join('%.2ff'%q for q in rad)+' };')
+    L.append('inline constexpr At CAP[11] = { '+', '.join(f(p) for p in caps)+' };'); L.append('inline constexpr float CAPR[11] = { '+', '.join('%.2ff'%q for q in rad)+' };')
     L.append('inline constexpr At SLIDE0 = '+f(pix(DX,-.78,TOP+.17))+', SLIDE1 = '+f(pix(DX,-1.18,TOP+.17))+';')
     z=lambda x,y:(x,y*(.80+.20*(x+9)/(BR+9.55)),SZ-.03*(1-(x+9)/(BR+9.55)))
     L.append('/* the strings: at the bridge, at the 12th fret, at the 5th */')

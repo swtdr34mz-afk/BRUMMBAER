@@ -12,6 +12,7 @@ juce::String bbp::shownAs(int p, float v)
     if (p == PICKUP) { const char *n[] = { "NECK", "BOTH", "BRIDGE", "GROWL" }; return n[juce::jlimit(0, 3, i)]; }
     if (p == OCTAVE) { const char *n[] = { "OFF", "1/8", "1/16" }; return n[juce::jlimit(0, 2, i)]; }
     if (isChoice(p)) return v > .5f ? "ON" : "OFF";
+    if (p == SWING) return v < .002f ? juce::String("STRAIGHT") : juce::String(juce::roundToInt(50 + 25 * v)) + " %";
     if (p == VOL) return (v > .05f ? "+" : "") + juce::String(v, 1) + " dB";
     if (p == MUTE) { if (v < .004f) return "OFF"; if (std::abs(v - .5f) < .004f) return "LIGHT"; if (v > .996f) return "HEAVY"; }
     return juce::String(10 * v, 1);
@@ -24,7 +25,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BassProcessor::layout()
         if (isChoice(p)) { juce::StringArray a; for (int i = 0; i <= (int)d.hi; i++) a.add(shownAs(p, (float)i)); l.add(std::make_unique<juce::AudioParameterChoice>(id, name, a, (int)d.def)); continue; }
         l.add(std::make_unique<juce::AudioParameterFloat>(id, name, juce::NormalisableRange<float>(d.lo, d.hi), d.def, juce::AudioParameterFloatAttributes()
             .withStringFromValueFunction([p](float v, int) { return shownAs(p, v); })
-            .withValueFromStringFunction([p](const juce::String &t) { const auto u = t.trim().toUpperCase(); if (p == MUTE) { if (u == "OFF") return 0.f; if (u == "LIGHT") return .5f; if (u == "HEAVY") return 1.f; } return p == VOL ? t.getFloatValue() : t.getFloatValue() / 10; })));
+            .withValueFromStringFunction([p](const juce::String &t) { const auto u = t.trim().toUpperCase(); if (p == MUTE) { if (u == "OFF") return 0.f; if (u == "LIGHT") return .5f; if (u == "HEAVY") return 1.f; } if (p == SWING) return u.startsWith("STR") ? 0.f : juce::jlimit(0.f, 1.f, (t.getFloatValue() - 50) / 25); return p == VOL ? t.getFloatValue() : t.getFloatValue() / 10; })));
     }
     return l;
 }
@@ -50,7 +51,7 @@ void BassProcessor::prepareToPlay(double sr, int)
 void BassProcessor::controls()
 {
     auto &k = player.k; k.mode = choice(MODE); k.pickup = choice(PICKUP); k.tone = value(TONE); k.comp = value(COMP); k.drive = value(DRIVE); k.synth = value(SYNTH); k.space = value(SPACE); k.wow = value(WOW); k.noise = value(NOISE);
-    k.sponge = value(SPONGE) > .5f; k.legato = value(LEGATO) > .5f; k.slide = value(SLIDE) > .5f; k.mpe = value(MPE) > .5f; k.pick = value(PICK) > .5f; k.oct = choice(OCTAVE); k.mono = value(MONO) > .5f; k.latch = value(LATCH) > .5f; const float m = value(MUTE); k.mute = feltOf(m); if (std::abs(m - muteWas) > 1e-5f || forget.exchange(false)) { muteWas = m; player.keyMute = -1; }
+    k.sponge = value(SPONGE) > .5f; k.legato = value(LEGATO) > .5f; k.slide = value(SLIDE) > .5f; k.mpe = value(MPE) > .5f; k.pick = value(PICK) > .5f; k.oct = choice(OCTAVE); k.mono = value(MONO) > .5f; k.latch = value(LATCH) > .5f; k.swing = value(SWING); k.down = value(OCTDOWN) > .5f; const float m = value(MUTE); k.mute = feltOf(m); if (std::abs(m - muteWas) > 1e-5f || forget.exchange(false)) { muteWas = m; player.keyMute = -1; }
 }
 void BassProcessor::more()
 {
