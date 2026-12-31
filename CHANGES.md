@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] LATCH: a key stays down after you let go, until you press the next one. With OCTAVE he plays on alone while you turn the knobs, the same key again stops him
+
+## 1.5
+- LATCH: a key stays down after you let go, until you press the next one. With OCTAVE he plays on alone while you turn the knobs, the same key again stops him
 - MONO: one note at a time, a new key mutes the last one and is plucked fresh
 - The lamps sit in two rows of four now
 
