@@ -1,6 +1,6 @@
 # BRUMMBAER - Stand 31.12.2026
 
-1.4 (PICK, OCTAVE) ist draussen. 1.5 (MONO und LATCH, Nutzerwunsch) liegt auf `mono-latch` als Testversion; wartet auf das Okay, dann Labels `test` und `hold` weg und pushen.
+1.5 (MONO und LATCH, Nutzerwunsch) am 31.12.2026 freigegeben. Release, Karte, Manual-Seite und Discord-Post gehen von selbst raus.
 
 ## Entscheidungen
 - E-Bass, drei Modi: VINTAGE (Burns-Bass der Sechziger als Vorbild), MODERN, OFFWORLD (Blade-Runner-Stimmung). In allen: Saitendaempfer wie das Gadget
