@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- [minor] New knob SWING: OCTAVE with a shuffle, from straight to 75 %
+- OCTAVE can jump down too: click the lamp on, 1/8 and 1/16 come as UP and as DOWN
 
 ## 1.5
 - LATCH: a key stays down after you let go, until you press the next one. With OCTAVE he plays on alone while you turn the knobs, the same key again stops him

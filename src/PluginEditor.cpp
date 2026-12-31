@@ -10,7 +10,7 @@
 using namespace bb_ui; using namespace bbp; using juce::Colour;
 namespace {
 const Colour ICE(0xffbff4ff), GLOW(0xff39d2f5), AMBER(0xffffa062), PRINT(0xffb4afa2);
-constexpr int AT[10] = { VOL, TONE, PICKUP, MODE, COMP, DRIVE, SYNTH, SPACE, WOW, NOISE }, LEVER = 10;
+constexpr int AT[11] = { VOL, TONE, PICKUP, MODE, COMP, DRIVE, SYNTH, SPACE, WOW, NOISE, SWING }, LEVER = 11;
 const juce::Rectangle<int> DISPLAY(562, 879, 376, 42), PREV(562, 879, 34, 42), NEXT(904, 879, 34, 42), NAME(596, 879, 308, 42), SAVE(442, 885, 76, 30);
 juce::Point<float> pt(places::At a) { return { a.x, a.y }; }
 void glowText(juce::Graphics &g, const juce::String &t, juce::Rectangle<float> r, Colour c, Colour halo, juce::Justification j = juce::Justification::centred) { for (int i = 0; i < 8; i++) { const float q = (float)i * juce::MathConstants<float>::pi / 4; g.setColour(halo.withAlpha(.07f)); g.drawText(t, r.translated(2.2f * std::cos(q), 2.2f * std::sin(q)), j, false); } g.setColour(c); g.drawText(t, r, j, false); }
@@ -65,8 +65,10 @@ void Control::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDet
 }
 
 Lamp::Lamp(Panel &p, int pr) : param(pr), panel(p) { setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle(DEF[pr].name); }
-void Lamp::tick(float dt) { const float to = panel.proc.value(param) > .5f || (param == SLIDE && panel.proc.player.slideKey) || (param == OCTAVE && panel.proc.player.octKey) ? 1.0f : 0.0f; glow = glow < 0 ? to : glow + (to - glow) * juce::jmin(1.0f, dt * 14); if (std::abs(glow - to) < .01f) glow = to; const bool l = panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex()); if (std::abs(glow - shown) > .004f || l != learning || step != panel.proc.choice(param)) { step = panel.proc.choice(param); learning = l; repaint(); } }
-juce::String Lamp::text() const { const int i = param == OCTAVE ? panel.proc.choice(param) : 0; return i > 0 ? "OCT " + shownAs(param, (float)i) : juce::String(DEF[param].name); }
+void Lamp::tick(float dt) { const float to = panel.proc.value(param) > .5f || (param == SLIDE && panel.proc.player.slideKey) || (param == OCTAVE && panel.proc.player.octKey) ? 1.0f : 0.0f; glow = glow < 0 ? to : glow + (to - glow) * juce::jmin(1.0f, dt * 14); if (std::abs(glow - to) < .01f) glow = to; const bool l = panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex()); if (std::abs(glow - shown) > .004f || l != learning || step != now()) { step = now(); learning = l; repaint(); } }
+/* OCTAVE goes round through five: off, 1/8 and 1/16 up, 1/8 and 1/16 down (two parameters, so that old automation stays right) */
+int Lamp::now() const { const int i = panel.proc.choice(param); return param == OCTAVE && i > 0 && panel.proc.choice(OCTDOWN) > 0 ? i + 2 : i; }
+juce::String Lamp::text() const { const int i = param == OCTAVE ? now() : 0; return i > 0 ? "OCT " + shownAs(OCTAVE, (float)((i - 1) % 2 + 1)) + (i > 2 ? " DOWN" : " UP") : juce::String(DEF[param].name); }
 void Lamp::paint(juce::Graphics &g)
 {
     shown = glow; const float k = juce::jmax(0.0f, glow), y = (float)getHeight() * .5f; const juce::Point<float> c(13, y);
@@ -76,7 +78,8 @@ void Lamp::paint(juce::Graphics &g)
     g.setFont(panel.font(14.5f, .07f)); g.setColour(PRINT.interpolatedWith(Colour(0xffffd9bd), k)); g.drawText(text(), getLocalBounds().toFloat().withTrimmedLeft(25), juce::Justification::centredLeft, false);
     if (learning) { g.setColour(GLOW); g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1), 5, 1.8f); }
 }
-void Lamp::mouseDown(const juce::MouseEvent &e) { if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(param)); return; } panel.set(param, (float)((panel.proc.choice(param) + 1) % ((int)DEF[param].hi + 1))); panel.say(juce::String(DEF[param].name) + "   " + shownAs(param, panel.proc.value(param))); }
+void Lamp::mouseDown(const juce::MouseEvent &e) { if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(param)); return; } if (param == OCTAVE) { const int i = (now() + 1) % 5; if (i > 0) panel.set(OCTDOWN, i > 2 ? 1.f : 0.f); panel.set(OCTAVE, (float)(i > 2 ? i - 2 : i)); panel.say("OCTAVE   " + shownAs(OCTAVE, (float)(i > 2 ? i - 2 : i)) + (i > 2 ? " DOWN" : i > 0 ? " UP" : "")); return; }
+    panel.set(param, (float)((panel.proc.choice(param) + 1) % ((int)DEF[param].hi + 1))); panel.say(juce::String(DEF[param].name) + "   " + shownAs(param, panel.proc.value(param))); }
 
 Shine::Shine(Panel &p, int w) : which(w), panel(p) { setInterceptsMouseClicks(false, false); }
 void Shine::tick(float dt)
@@ -108,11 +111,11 @@ Panel::Panel(BassProcessor &p) : proc(p), strings(*this)
     setSize(W, H); setOpaque(true); { const auto m = pics::data("BarlowSemiBold_ttf"); face = juce::Typeface::createSystemTypefaceFor(m.getData(), m.getSize()); }
     for (int i = 0; i < 4; i++) { auto *q = shines.add(new Shine(*this, i)); const auto *r = places::LIT[i]; q->setBounds(r[0], r[1], r[2], r[3]); addAndMakeVisible(q); }
     strings.setBounds(330, 250, W - 330, 260); addAndMakeVisible(strings);
-    for (int i = 0; i < 10; i++) { auto *q = controls.add(new Control(*this, AT[i], i)); q->setBounds(juce::Rectangle<int>(96, 96).withCentre(pt(places::CAP[i]).roundToInt())); addAndMakeVisible(q); }
+    for (int i = 0; i < 11; i++) { auto *q = controls.add(new Control(*this, AT[i], i)); q->setBounds(juce::Rectangle<int>(96, 96).withCentre(pt(places::CAP[i]).roundToInt())); addAndMakeVisible(q); }
     { auto *q = controls.add(new Control(*this, MUTE, LEVER)); const auto a = pt(places::SLIDE0), b = pt(places::SLIDE1); q->setBounds(juce::roundToInt(a.x) - 38, juce::roundToInt(a.y) - 30, 80, juce::roundToInt(b.y - a.y) + 60); addAndMakeVisible(q); }
     { /* two rows of four in fixed columns, from the left edge of SAVE to the right edge of the display, the same gap everywhere */
         const int pr[8] = { PICK, OCTAVE, LATCH, MONO, LEGATO, SLIDE, SPONGE, MPE }; float w[4], all = 0; auto wide = [this](int p) { return 18 + juce::GlyphArrangement::getStringWidth(font(14.5f, .07f), DEF[p].name); }; for (int i = 0; i < 4; i++) all += w[i] = juce::jmax(wide(pr[i]), wide(pr[i + 4]));
-        const float gap = ((float)DISPLAY.getRight() - SAVE.getX() - all) / 3; float x = (float)SAVE.getX() - 7; for (int i = 0; i < 4; i++) { for (int row = 0; row < 2; row++) { auto *a = lamps.add(new Lamp(*this, pr[i + 4 * row])); a->setBounds(juce::roundToInt(x), 935 + 26 * row, juce::roundToInt(w[i] + 14), 26); addAndMakeVisible(a); } x += w[i] + gap; } }
+        const float gap = ((float)DISPLAY.getRight() - SAVE.getX() - all) / 3; float x = (float)SAVE.getX() - 7; for (int i = 0; i < 4; i++) { for (int row = 0; row < 2; row++) { auto *a = lamps.add(new Lamp(*this, pr[i + 4 * row])); a->setBounds(juce::roundToInt(x), 935 + 26 * row, juce::roundToInt(pr[i + 4 * row] == OCTAVE ? 18 + 14 + juce::GlyphArrangement::getStringWidth(font(14.5f, .07f), "OCT 1/16 DOWN") : w[i] + 14), 26); addAndMakeVisible(a); } x += w[i] + gap; } }
     help.withManual(kManual, "BRUMMBAER"); help.withZoom(); help.setBounds(984, 885, 30, 30); addAndMakeVisible(help); kofi.setBounds(1026, 885, 30, 30); addAndMakeVisible(kofi);
     entry.setBounds(NAME.reduced(3, 4)); entry.setFont(font(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", ICE.withAlpha(.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff061014)); entry.setColour(juce::TextEditor::outlineColourId, GLOW.withAlpha(.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, GLOW); entry.setColour(juce::TextEditor::textColourId, ICE);
@@ -135,7 +138,7 @@ void Panel::fit(double s, double near)
 void Panel::paint(juce::Graphics &g)
 {
     g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); if (picture.isValid()) g.drawImage(picture, getLocalBounds().toFloat()); else g.fillAll(juce::Colours::black);
-    const juce::String t = shown >= 0 ? juce::String(DEF[shown].name) + "   " + shownAs(shown, shown == MUTE ? leverOf(proc.player.muteNow) : proc.value(shown)) : note.isNotEmpty() ? note : soundName();
+    const juce::String t = shown >= 0 ? juce::String(DEF[shown].name) + "   " + shownAs(shown, shown == MUTE ? leverOf(proc.player.muteNow) : proc.value(shown)) + (shown == SWING && proc.choice(OCTAVE) == 0 && !proc.player.octKey ? "   (OCTAVE IS OFF)" : "") : note.isNotEmpty() ? note : soundName();
     { auto f = font(21, .05f); if (const float w = juce::GlyphArrangement::getStringWidth(f, t), room = (float)NAME.getWidth() - 8; w > room) f = f.withHeight(juce::jmax(12.0f, 21 * room / w)); g.setFont(f); } glowText(g, t, NAME.toFloat(), ICE, GLOW);
     auto arrow = [&](juce::Rectangle<int> b, float d) { const auto c = b.getCentre().toFloat(); juce::Path p; p.addTriangle(c.x - d * 4, c.y - 7, c.x - d * 4, c.y + 7, c.x + d * 7, c.y); g.setColour(GLOW.withAlpha(.9f)); g.fillPath(p); }; arrow(PREV, -1); arrow(NEXT, 1);
     { const auto b = SAVE.toFloat().reduced(1); g.setColour(Colour(0xff060809).withAlpha(.75f)); g.fillRoundedRectangle(b, 5); g.setColour(PRINT.withAlpha(.7f)); g.drawRoundedRectangle(b, 5, 1.2f); g.setFont(font(15, .08f)); g.setColour(Colour(0xffe2dccd)); g.drawText(entry.isVisible() ? "OK" : "SAVE", b, juce::Justification::centred, false); }

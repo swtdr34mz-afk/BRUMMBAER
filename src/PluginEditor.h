@@ -26,7 +26,7 @@ private:
 class Lamp : public juce::Component       /* PICK, OCTAVE, LATCH, MONO, LEGATO, SLIDE, SPONGE, MPE */
 {
 public:
-    Lamp(Panel &, int param); juce::String text() const; void paint(juce::Graphics &) override; void mouseDown(const juce::MouseEvent &) override; void tick(float dt); const int param;
+    Lamp(Panel &, int param); juce::String text() const; int now() const; void paint(juce::Graphics &) override; void mouseDown(const juce::MouseEvent &) override; void tick(float dt); const int param;
 private:
     Panel &panel; int step = 0; float glow = -1, shown = -1; bool learning = false;
 };

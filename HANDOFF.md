@@ -1,6 +1,6 @@
 # BRUMMBAER - Stand 31.12.2026
 
-1.5 (MONO und LATCH, Nutzerwunsch) am 31.12.2026 freigegeben. Release, Karte, Manual-Seite und Discord-Post gehen von selbst raus.
+1.5 (MONO, LATCH) ist draussen. 1.6 (SWING und OCTAVE nach unten, Nutzerwunsch) liegt auf `octave-swing` als Testversion; wartet auf das Okay, dann Labels `test` und `hold` weg und pushen.
 
 ## Entscheidungen
 - E-Bass, drei Modi: VINTAGE (Burns-Bass der Sechziger als Vorbild), MODERN, OFFWORLD (Blade-Runner-Stimmung). In allen: Saitendaempfer wie das Gadget
@@ -16,6 +16,7 @@
   `dsp/player.h` Saitenwahl, LEGATO/SLIDE, tiefe Tasten (MIDI 12-14 Daempfer, 16 SLIDE, 17 tote Note, 19 OCTAVE).
 - PICK: `edge` in `wire.h` (schmal, naeher am Steg, sofort los; `weight()` gibt unten Gewicht und nimmt das Quaeken bei 700-2000 Hz weg, Wunsch: bassig). OCTAVE: `begin/jump/time` in `player.h`; der Schlag kommt aus `beat`, das Plugin setzt es je Block aus der DAW. Die Hand (Kraft, Laenge, Timing, abgewuergte Toene) steckt in `jump()`; Wunsch: wie ein Punk-Bassist, nie wie MIDI.
 - LATCH: `on/off` in `player.h` merken sich je Taste UP/DOWN/LATCHED/STOPPED, `down/lift` spielen. Gleiche Taste nochmal: neu gezupft (Basslinien wiederholen Toene), nur bei OCTAVE Stopp. MONO: in `down()`.
+- SWING: `at/after` in `player.h` (jeder zweite Schritt bis zu einem halben spaeter), Regler auf dem Koerper = letzter Eintrag in `places::CAP`. OCT DOWN ist ein eigener Parameter, die OCTAVE-Lampe schaltet beide (OCTAVE behaelt seinen Bereich wegen alter Automation).
 - Lampen: zwei Reihen zu vier in festen Spalten (`Panel`), neue Parameter immer ans Ende der Liste.
 - `tools/design/scene.py` (Blender, `pip install bpy shapely opencv-python-headless`): `python3 city.py`, dann `scene.py 2250 44 ZIEL.png dark|lit|slider`
   -> `res/gui/dark.jpg`, `lit.jpg`, `lever.png`; schreibt `src/Places.h`.
