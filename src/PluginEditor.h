@@ -23,7 +23,7 @@ public:
 private:
     float now() const; Panel &panel; float start = 0, drawn = -1; bool open = false, learning = false;
 };
-class Lamp : public juce::Component       /* PICK, OCTAVE, SPONGE, LEGATO, SLIDE, MPE */
+class Lamp : public juce::Component       /* PICK, OCTAVE, LATCH, MONO, LEGATO, SLIDE, SPONGE, MPE */
 {
 public:
     Lamp(Panel &, int param); juce::String text() const; void paint(juce::Graphics &) override; void mouseDown(const juce::MouseEvent &) override; void tick(float dt); const int param;

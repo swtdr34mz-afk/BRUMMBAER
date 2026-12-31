@@ -1,6 +1,6 @@
-# BRUMMBAER - Stand 30.12.2026
+# BRUMMBAER - Stand 31.12.2026
 
-1.4 (PICK und OCTAVE, Nutzerwunsch "post punk octave picking") am 30.12.2026 freigegeben. Release, Karte, Manual-Seite und Discord-Post gehen von selbst raus.
+1.4 (PICK, OCTAVE) ist draussen. 1.5 (MONO und LATCH, Nutzerwunsch) liegt auf `mono-latch` als Testversion; wartet auf das Okay, dann Labels `test` und `hold` weg und pushen.
 
 ## Entscheidungen
 - E-Bass, drei Modi: VINTAGE (Burns-Bass der Sechziger als Vorbild), MODERN, OFFWORLD (Blade-Runner-Stimmung). In allen: Saitendaempfer wie das Gadget
@@ -15,6 +15,8 @@
 - `dsp/wire.h` Saite (64 Teiltoene, 2 Ebenen, Finger, Tonabnehmer, Daempfer), Klangkurve je Modus in `db()`; `dsp/board.h` Kompressor, DRIVE, Band, Hall, Synth;
   `dsp/player.h` Saitenwahl, LEGATO/SLIDE, tiefe Tasten (MIDI 12-14 Daempfer, 16 SLIDE, 17 tote Note, 19 OCTAVE).
 - PICK: `edge` in `wire.h` (schmal, naeher am Steg, sofort los; `weight()` gibt unten Gewicht und nimmt das Quaeken bei 700-2000 Hz weg, Wunsch: bassig). OCTAVE: `begin/jump/time` in `player.h`; der Schlag kommt aus `beat`, das Plugin setzt es je Block aus der DAW. Die Hand (Kraft, Laenge, Timing, abgewuergte Toene) steckt in `jump()`; Wunsch: wie ein Punk-Bassist, nie wie MIDI.
+- LATCH: `on/off` in `player.h` merken sich je Taste UP/DOWN/LATCHED/STOPPED, `down/lift` spielen. Gleiche Taste nochmal: neu gezupft (Basslinien wiederholen Toene), nur bei OCTAVE Stopp. MONO: in `down()`.
+- Lampen: zwei Reihen zu vier in festen Spalten (`Panel`), neue Parameter immer ans Ende der Liste.
 - `tools/design/scene.py` (Blender, `pip install bpy shapely opencv-python-headless`): `python3 city.py`, dann `scene.py 2250 44 ZIEL.png dark|lit|slider`
   -> `res/gui/dark.jpg`, `lit.jpg`, `lever.png`; schreibt `src/Places.h`.
 
@@ -30,4 +32,4 @@
 - Sticker auf dem Horn: `tools/design/sticker.py` -> `sticker.png`, aufgeklebt in `scene.py` (`sticker(...)`, Lage steht in beiden Dateien gleich). Er steckt unter dem Tonabnehmer, dort echte Kantenspuren. Abgelehnt: aufgedruckte Schablonenschrift ("nicht cyberpunk").
 
 ## Naechste Schritte
-1. Rueckmeldungen der User zu PICK, OCTAVE, MODERN, OFFWORLD und dem Daempfer.
+1. Rueckmeldungen der User zu MONO, LATCH, PICK, OCTAVE, MODERN, OFFWORLD und dem Daempfer.

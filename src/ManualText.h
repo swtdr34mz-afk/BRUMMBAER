@@ -32,6 +32,8 @@ static const swtd::ManLine kManual[] = {
     { 'S', "The lamps", "" },
     { 'R', "PICK", "A pick instead of the finger: a hard click, bright and wiry. Fast notes go down and up by themselves." },
     { 'R', "OCTAVE", "Hold one key and the bass jumps between it and its octave, in eighths (1/8) or sixteenths (1/16), in the song's time. Press another key: it moves there. With PICK, BOTH pickups and some DRIVE it's post-punk in one finger. BRIDGE has more bite and less bass." },
+    { 'R', "LATCH", "A key stays down after you let go, until you press the next one. It also stops with the song. With OCTAVE he plays on alone while you turn the knobs, until you press the same key again." },
+    { 'R', "MONO", "One note at a time: a new key mutes the last one and is plucked fresh. LEGATO binds them instead. Let go and it falls back to the key you still hold." },
     { 'R', "SPONGE", "A kitchen sponge instead of the felt: wider, softer, drier." },
     { 'R', "LEGATO", "A key you hold binds the next one: hammered on, no new pluck." },
     { 'R', "SLIDE", "The finger slides from the note you hold to the next one. Never into a first note." },
