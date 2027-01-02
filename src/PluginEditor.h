@@ -3,6 +3,7 @@
 /* A bass high above a city at night. It is one rendered 3D model in two pictures, dark and with its lights on, plus the lever of the mute (tools/design);
  * this code turns the marks on the knobs, moves the lever, lets the lights breathe with the sound and the strings swing. */
 #pragma once
+#include "../common/SwtdPicture.h"
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "SwtdKofi.h"
@@ -78,5 +79,6 @@ private:
     void timerCallback() override; double wanted() const; void zoomable();
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card;
     BassProcessor &proc; bool ready = false; double nearBefore = 0;
+    swtd::SoftWindow softWindow { *this };      /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BassEditor)
 };

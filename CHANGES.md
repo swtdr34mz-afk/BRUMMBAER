@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Windows: the window needs less processor while knobs move <!-- no-announce -->
 
 ## 1.6
 - Press a key harder and the finger rocks on the string: vibrato by aftertouch. With MPE only the string of that key, the others stand still
