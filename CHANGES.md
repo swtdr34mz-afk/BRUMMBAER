@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] Press a key harder and the finger rocks on the string: vibrato by aftertouch. With MPE only the string of that key, the others stand still
+
+## 1.6
+- Press a key harder and the finger rocks on the string: vibrato by aftertouch. With MPE only the string of that key, the others stand still
 
 ## 1.5
 - LATCH: a key stays down after you let go, until you press the next one. With OCTAVE he plays on alone while you turn the knobs, the same key again stops him
