@@ -16,6 +16,7 @@
   `dsp/player.h` Saitenwahl, LEGATO/SLIDE, tiefe Tasten (MIDI 12-14 Daempfer, 16 SLIDE, 17 tote Note, 19 OCTAVE).
 - PICK: `edge` in `wire.h` (schmal, naeher am Steg, sofort los; `weight()` gibt unten Gewicht und nimmt das Quaeken bei 700-2000 Hz weg, Wunsch: bassig). OCTAVE: `begin/jump/time` in `player.h`; der Schlag kommt aus `beat`, das Plugin setzt es je Block aus der DAW. Die Hand (Kraft, Laenge, Timing, abgewuergte Toene) steckt in `jump()`; Wunsch: wie ein Punk-Bassist, nie wie MIDI.
 - LATCH: `on/off` in `player.h` merken sich je Taste UP/DOWN/LATCHED/STOPPED, `down/lift` spielen. Gleiche Taste nochmal: neu gezupft (Basslinien wiederholen Toene), nur bei OCTAVE Stopp. MONO: in `down()`.
+- Vibrato durch Druecken (Aftertouch, Nutzerwunsch Osmose): `Rock`, `press/pd/pdTo`, `pressAt`, `rock()` in `player.h`; mit MPE nur die eigene Saite, ohne alle (Kanal 1). Testversion (Labels test, hold) vom 2.1.2027: erst nach dem Okay des Auftraggebers freigeben. Danach die Texte zu MPE im Manual (Homepage) mitziehen.
 - Lampen: zwei Reihen zu vier in festen Spalten (`Panel`), neue Parameter immer ans Ende der Liste.
 - `tools/design/scene.py` (Blender, `pip install bpy shapely opencv-python-headless`): `python3 city.py`, dann `scene.py 2250 44 ZIEL.png dark|lit|slider`
   -> `res/gui/dark.jpg`, `lit.jpg`, `lever.png`; schreibt `src/Places.h`.

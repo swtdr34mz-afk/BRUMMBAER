@@ -9,15 +9,33 @@ namespace bb
 /* C-1 (MIDI 12) upwards: below every bass note */
 enum Key { K_OFF = 12, K_LIGHT = 13, K_HEAVY = 14, K_SLIDE = 16, K_DEAD = 17, K_OCT = 19, K_END = 20 };
 constexpr int NS = 8, LOWEST = 21;
+/* a finger that rocks on a string, as it was measured on 25 recorded notes: the note stands first; then the finger pulls it up and lets it back, a hair below the note.
+   No two swings are alike: each has its own height and its own time; the first are the highest and a little slower. 1 is as far as it goes at most */
+struct Rock {
+    static constexpr int EVERY = STEP; int age = 1 << 28, wait = 0, n = 0, len = 1, swing = 0; float a = 0, b = 0, at = 0, own = 1; bool going = false, up = false;
+    void still(int w) { wait = w; n = 0; len = 1; swing = 0; a = b = at = 0; going = up = false; }
+    void next(uint32_t &r)
+    {
+        up = !up; a = b; n = 0; const float hz = (4.0f + .7f * (1 - std::exp(-.5f * swing))) * own * (1 + .13f * rnd(r));
+        if (up) { b = (.70f + .28f * std::exp(-.35f * std::max(0, swing - 2))) * (1 + .30f * rnd(r)); swing++; } else b = -.20f * (1 + .35f * rnd(r));
+        len = std::max(EVERY, (int)(SR * (up ? .54f : .46f) / hz));
+    }
+    void tick(uint32_t &r, bool wanted)
+    {
+        if (age < 1 << 28) age += EVERY; if (!going) { if (wait > 0) wait -= EVERY; else if (wanted) { going = true; next(r); } return; }
+        n += EVERY; while (n >= len) { const int over = n - len; next(r); n = over; } at = a + (b - a) * (.5f - .5f * (float)std::cos(PI * n / len));
+    }
+};
 struct Player {
     struct Knobs { int mode = 0, pickup = 0; float tone = 1, mute = 0, synth = 0, space = 0, comp = 0, drive = 0, wow = 0, noise = .5f, human = .4f; bool sponge = false, legato = false, slide = false, mpe = false, pick = false, mono = false, latch = false; int oct = 0; /* 1: eighths, 2: sixteenths */ } k;
     struct Slot { int note = -1, from = -1 /* the key that holds it */, ch = 1; bool key = false, ped = false; long long when = 0; float hz = 41; } slot[NS];
     String s[NS]; Under u[NS]; Board board; Sound sound; bool pedal = false, slideKey = false, dead = false; float wheel = 0, bendAll = 1, bendCh[17]; int hand = 5, muteKey = -1; long long clock = 0; float keyMute = -1; uint32_t seed = 3; const float *semis = nullptr;
+    Rock press[17]; float pd[17] {}, pdTo[17] {}; uint32_t rs = 11;      /* a key pressed harder rocks the string: with MPE its own (by channel), without it all of them (1) */
     std::atomic<float> loud[4] {}, fret[4] {}; std::atomic<float> muteNow { 0 }, level { 0 };
     /* the song: beats at the next STEP, set by the plugin while it plays */
     double beat = 0, bpm = 120; bool rolling = false;
     bool octKey = false, going = false, high = false, up = false, ghost = false; int root = -1, rootCh = 1; float rootVel = .8f; long long next = 0, ticks = 0, struck = -1000000, cutAt[NS] {}; float cutBy[NS] {}, arm = 0, drift = 0, late = 0; int strokes = 0;
-    void prepare() { for (int i = 0; i < NS; i++) { s[i].init(i & 3); u[i] = Under(); slot[i] = Slot(); } for (auto &b : bendCh) b = 1; board.prepare(); pedal = slideKey = dead = false; keyMute = -1; hand = 5; held = 0; wheel = 0; bendAll = 1; std::fill(key, key + 128, UP); octKey = going = up = ghost = false; for (auto &c : cutAt) c = -1; }
+    void prepare() { for (int i = 0; i < NS; i++) { s[i].init(i & 3); u[i] = Under(); slot[i] = Slot(); } for (auto &b : bendCh) b = 1; for (auto &q : press) q = Rock(); std::fill(pd, pd + 17, 0.f); std::fill(pdTo, pdTo + 17, 0.f); board.prepare(); pedal = slideKey = dead = false; keyMute = -1; hand = 5; held = 0; wheel = 0; bendAll = 1; std::fill(key, key + 128, UP); octKey = going = up = ghost = false; for (auto &c : cutAt) c = -1; }
     float hz(int n) const { return 440.f * std::pow(2.f, ((float)n + (semis != nullptr ? semis[n & 127] : 0.f) - 69) / 12.f); }
     static float fretOf(int st, int n) { static const int o[4] = { 28, 33, 38, 43 }; return (float)(n - o[st]); }
     /* the string with the least way for the hand that is free; then the spare ones (chords on keys may have more notes than a bass has strings) */
@@ -43,8 +61,12 @@ struct Player {
     {
         if (n < LOWEST) { low(n, false); return; } if (n > 96) return; const bool was = key[n] == DOWN; if (was && k.latch) { key[n] = LATCHED; return; } key[n] = UP; if (was) lift(n);
     }
+    /* the first bit of the way is only a finger that lies on the key */
+    void pressAt(int ch, float x) { pdTo[ch] = .48f * std::max(0.f, (x - .06f) / .94f); }
+    void rock() { for (int c = 1; c < 17; c++) { pd[c] += (pdTo[c] - pd[c]) * .0096f; if (pd[c] < 1e-4f && pdTo[c] <= 0 && pd[c] > 0) { pd[c] = 0; press[c].still(0); } press[c].tick(rs, pdTo[c] > .005f); } }
     void down(int n, float v, int ch)
     {
+        if (ch > 1) press[ch].still((int)(SR * .10f));
         v = .30f + .70f * v;
         if (held < 16) order[held++] = n; if (octaves() > 0) { rootVel = v; rootCh = ch; begin(n); return; }
         clock++; if (k.human > 0) v *= 1 + .06f * k.human * rnd(seed); const bool bind = k.legato || k.slide || slideKey, sl = k.slide || slideKey; const int b = newest();
@@ -100,8 +122,12 @@ struct Player {
     }
     void low(int n, bool d) { if (n == K_OFF || n == K_LIGHT || n == K_HEAVY) { if (d) keyMute = n == K_OFF ? 0.f : n == K_LIGHT ? .33f : 1.f; } else if (n == K_SLIDE) slideKey = d; else if (n == K_DEAD) dead = d; else if (n == K_OCT) octKey = d; }
     void hold(bool d) { pedal = d; if (!d && held == 0) going = false; if (!d) for (int i = 0; i < NS; i++) if (slot[i].ped) { slot[i].ped = false; if (!slot[i].key) s[i].rel = 26; } }
-    void quiet() { std::fill(key, key + 128, UP); held = 0; pedal = slideKey = dead = octKey = going = false; for (int i = 0; i < NS; i++) { slot[i].key = slot[i].ped = false; s[i].rel = 60; } }
-    float bendOf(int i) const { return bendAll * (k.mpe && slot[i].ch > 1 ? bendCh[slot[i].ch & 15] : 1.f); }
+    void quiet() { std::fill(pdTo, pdTo + 17, 0.f); std::fill(key, key + 128, UP); held = 0; pedal = slideKey = dead = octKey = going = false; for (int i = 0; i < NS; i++) { slot[i].key = slot[i].ped = false; s[i].rel = 60; } }
+    float bendOf(int i) const
+    {
+        const int ch = k.mpe ? slot[i].ch : 1, c = pd[ch] > pd[1] ? ch : 1; const float sh = pd[c] * press[c].at;
+        return bendAll * (ch > 1 ? bendCh[ch] : 1.f) * (sh != 0 ? std::pow(2.f, sh / 12) : 1.f);
+    }
     bool sounding() const { for (auto &q : s) if (q.idle < 48000 / STEP * 2) return true; return false; }
     void knobs()
     {
@@ -112,7 +138,7 @@ struct Player {
     }
     void run(float *L, float *R)      /* STEP samples */
     {
-        knobs(); time(); float d[STEP] {}; const float syn = k.mode == 2 ? .42f + .58f * k.synth : k.synth; float top = 0;
+        knobs(); time(); rock(); float d[STEP] {}; const float syn = k.mode == 2 ? .42f + .58f * k.synth : k.synth; float top = 0;
         for (int i = 0; i < NS; i++) { if (slot[i].note >= 0) if (const float now = hz(slot[i].note); std::fabs(now - slot[i].hz) > slot[i].hz * 1e-5f) { slot[i].hz = now; s[i].to = now; s[i].glide = .3f; }      /* a new scale: also what already sounds */
             s[i].bend = bendOf(i); s[i].run(sound, d); top = std::max(top, s[i].loud); }
         for (auto &x : d) x *= k.mode == 1 ? .30f : k.mode == 2 ? .52f : .50f;
