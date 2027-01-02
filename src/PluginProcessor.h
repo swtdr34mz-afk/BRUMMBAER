@@ -6,6 +6,7 @@
 #include "player.h"
 #include "guard.h"
 #include "SwtdMidiLearn.h"
+#include "MpeEar.h"
 #include "SwtdTuning.h"
 
 namespace bbp {
@@ -39,6 +40,7 @@ public:
     swtd::MidiLearn midiLearn;
     swtd::MidiLearn &getMidiLearn() override { return midiLearn; }
     BassProcessor();
+    ~BassProcessor() override { apvts.removeParameterListener("mpe", &ear); }
     void prepareToPlay(double, int) override;
     void releaseResources() override {}
     bool isBusesLayoutSupported(const BusesLayout &) const override;
@@ -63,6 +65,7 @@ public:
     float value(int p) const { return raw[p]->load(); }
     int choice(int p) const { return juce::roundToInt(value(p)); }
     void letGoOfMuteKey() { forget = true; }      /* the lever was moved: it counts again, not the low key */
+    swtd::MpeEar ear; bool mpe() const { return value(bbp::MPE) > .5f || ear.found; }      /* the lamp, or an MPE keyboard that was noticed */
     juce::String userName() const { const juce::ScopedLock l(nameLock); return user; }
     void setUserName(const juce::String &n) { const juce::ScopedLock l(nameLock); user = n; }
     bb::Player player;
@@ -72,7 +75,7 @@ public:
 private:
     swtd::Tuning tuning;                /* M1CR0 or another MTS-ESP master sets the scale */
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
-    void handle(const juce::MidiMessage &); void more(); void controls();
+    void handle(const juce::MidiMessage &); void mpeFound(); void more(); void controls();
     ss::Guard guard; int asleep = 1 << 20; std::atomic<bool> forget { false }; float muteWas = -1;
     /* the strings swing at 48 kHz; what the host wants is read from them with a 32 point filter */
     std::vector<float> ring[2], sincs; juce::int64 wrote = 0; double readAt = 0, stepBy = 1; bool same = true; float vol = 1;

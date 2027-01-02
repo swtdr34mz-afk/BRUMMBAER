@@ -1,6 +1,10 @@
 # Changes
 
 ## Unreleased
+<!-- no-announce -->
+- MPE switches itself on when an MPE keyboard plays (Osmose, Seaboard and others). Before, the finger stood still on the string until you clicked the MPE lamp. Click the lamp to switch it off, then it stays off
+- The finger on the strings moves along when you bend, with the wheel or sideways on an MPE keyboard. Before, you heard the bend but did not see it
+- Projects you saved before keep MPE as it was: click the lamp there
 
 ## 1.6
 - Press a key harder and the finger rocks on the string: vibrato by aftertouch. With MPE only the string of that key, the others stand still

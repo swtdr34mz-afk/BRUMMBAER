@@ -62,6 +62,7 @@ struct Player {
         if (n < LOWEST) { low(n, false); return; } if (n > 96) return; const bool was = key[n] == DOWN; if (was && k.latch) { key[n] = LATCHED; return; } key[n] = UP; if (was) lift(n);
     }
     /* the first bit of the way is only a finger that lies on the key */
+    void fingerOn(int n, int ch) { for (auto &q : slot) if (q.key && q.note == n) q.ch = ch; }      /* the key n is played on this channel */
     void pressAt(int ch, float x) { pdTo[ch] = .48f * std::max(0.f, (x - .06f) / .94f); }
     void rock() { for (int c = 1; c < 17; c++) { pd[c] += (pdTo[c] - pd[c]) * .0096f; if (pd[c] < 1e-4f && pdTo[c] <= 0 && pd[c] > 0) { pd[c] = 0; press[c].still(0); } press[c].tick(rs, pdTo[c] > .005f); } }
     void down(int n, float v, int ch)
@@ -123,6 +124,7 @@ struct Player {
     void low(int n, bool d) { if (n == K_OFF || n == K_LIGHT || n == K_HEAVY) { if (d) keyMute = n == K_OFF ? 0.f : n == K_LIGHT ? .33f : 1.f; } else if (n == K_SLIDE) slideKey = d; else if (n == K_DEAD) dead = d; else if (n == K_OCT) octKey = d; }
     void hold(bool d) { pedal = d; if (!d && held == 0) going = false; if (!d) for (int i = 0; i < NS; i++) if (slot[i].ped) { slot[i].ped = false; if (!slot[i].key) s[i].rel = 26; } }
     void quiet() { std::fill(pdTo, pdTo + 17, 0.f); std::fill(key, key + 128, UP); held = 0; pedal = slideKey = dead = octKey = going = false; for (int i = 0; i < NS; i++) { slot[i].key = slot[i].ped = false; s[i].rel = 60; } }
+    float pulled(int i) const { const int ch = k.mpe ? slot[i].ch : 1; return bendAll * (ch > 1 ? bendCh[ch] : 1.f); }      /* by the wheel or sideways on an MPE key: the finger moves along on the picture */
     float bendOf(int i) const
     {
         const int ch = k.mpe ? slot[i].ch : 1, c = pd[ch] > pd[1] ? ch : 1; const float sh = pd[c] * press[c].at;
@@ -143,7 +145,7 @@ struct Player {
             s[i].bend = bendOf(i); s[i].run(sound, d); top = std::max(top, s[i].loud); }
         for (auto &x : d) x *= k.mode == 1 ? .30f : k.mode == 2 ? .52f : .50f;
         board.run(d, L, R); for (int i = 0; i < NS; i++) u[i].run(s[i].f * s[i].bent, s[i].loud, slot[i].key || slot[i].ped, syn * .85f, L, R); board.room(L, R);
-        for (int j = 0; j < 4; j++) { const int i = s[j + 4].loud > s[j].loud ? j + 4 : j; loud[j] = s[i].loud; fret[j] = std::max(0.f, 12 * std::log2(s[i].f / s[i].open)); } level = top;
+        for (int j = 0; j < 4; j++) { const int i = s[j + 4].loud > s[j].loud ? j + 4 : j; loud[j] = s[i].loud; fret[j] = std::max(0.f, 12 * std::log2(s[i].f * pulled(i) / s[i].open)); } level = top;
     }
 };
 }
