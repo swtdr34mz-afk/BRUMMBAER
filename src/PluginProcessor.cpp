@@ -50,7 +50,7 @@ void BassProcessor::prepareToPlay(double sr, int)
 void BassProcessor::controls()
 {
     auto &k = player.k; k.mode = choice(MODE); k.pickup = choice(PICKUP); k.tone = value(TONE); k.comp = value(COMP); k.drive = value(DRIVE); k.synth = value(SYNTH); k.space = value(SPACE); k.wow = value(WOW); k.noise = value(NOISE);
-    k.sponge = value(SPONGE) > .5f; k.legato = value(LEGATO) > .5f; k.slide = value(SLIDE) > .5f; k.mpe = value(MPE) > .5f; k.pick = value(PICK) > .5f; k.oct = choice(OCTAVE); k.mono = value(MONO) > .5f; k.latch = value(LATCH) > .5f; const float m = value(MUTE); k.mute = feltOf(m); if (std::abs(m - muteWas) > 1e-5f || forget.exchange(false)) { muteWas = m; player.keyMute = -1; }
+    k.sponge = value(SPONGE) > .5f; k.legato = value(LEGATO) > .5f; k.slide = value(SLIDE) > .5f; if (const bool on = value(MPE) > .5f; on != k.mpe) { k.mpe = on; std::fill(player.pdTo, player.pdTo + 17, 0.f); } k.pick = value(PICK) > .5f; k.oct = choice(OCTAVE); k.mono = value(MONO) > .5f; k.latch = value(LATCH) > .5f; const float m = value(MUTE); k.mute = feltOf(m); if (std::abs(m - muteWas) > 1e-5f || forget.exchange(false)) { muteWas = m; player.keyMute = -1; }
 }
 void BassProcessor::more()
 {
@@ -65,6 +65,7 @@ void BassProcessor::handle(const juce::MidiMessage &m)
     if (m.isNoteOn()) { const int n = m.getNoteNumber(); if (n >= bb::LOWEST && tuning.skips(n)) return; asleep = 0; p.on(n, m.getFloatVelocity(), own ? ch : 1); }
     else if (m.isNoteOff()) p.off(m.getNoteNumber());
     else if (m.isPitchWheel()) { const float x = (float)(m.getPitchWheelValue() - 8192) / 8192.f; if (own) p.bendCh[ch] = std::pow(2.f, 48 * x / 12); else p.bendAll = std::pow(2.f, 2 * x / 12); }
+    else if (m.isChannelPressure()) p.pressAt(own ? ch : 1, (float)m.getChannelPressureValue() / 127.f); else if (m.isAftertouch()) p.pressAt(own ? ch : 1, (float)m.getAfterTouchValue() / 127.f);
     else if (m.isAllSoundOff() || m.isAllNotesOff()) p.quiet();
     else if (m.isController()) { const float x = (float)m.getControllerValue() / 127.f; const int c = m.getControllerNumber(); if (c == 1) p.wheel = x; else if (c == 64 || c == 121) p.hold(c == 64 && x >= .5f); else if (c == 65 || c == 68) p.slideKey = x >= .5f; }
 }

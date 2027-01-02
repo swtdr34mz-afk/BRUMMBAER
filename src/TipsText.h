@@ -15,7 +15,7 @@ static const swtd::TipText kTips[] = {
     { "SPONGE", u8"A kitchen sponge instead of the felt: wider, softer, drier. Only heard when MUTE is up." },
     { "LEGATO", u8"A key you hold binds the next one: hammered on, no new pluck, and back when you let go." },
     { "SLIDE", u8"From the note you hold the finger slides to the next one. Holding E-1 does the same for as long as you hold it." },
-    { "MPE", u8"Every finger bends its own string. Set your keyboard's bend range to 48. Off: one bend of 2 for all." },
+    { "MPE", u8"Every finger bends its own string, and a key pressed harder rocks it. Set your keyboard's bend range to 48. Off: one bend of 2 for all." },
     { "SQUEEZE", u8"A compressor: evens the plucking out and lets notes hang on." },
     { "DRIVE", u8"Tubes, from warm to broken. The lowest octave stays clean." },
     { "SYNTH", u8"Two detuned saws and a sub that follow the strings. OFFWORLD already has some of it." },
