@@ -31,7 +31,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BassProcessor::layout()
 BassProcessor::BassProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)), apvts(*this, nullptr, "BRUMMBAER", layout())
 {
-    for (int p = 0; p < NPARAM; p++) { params[p] = apvts.getParameter(DEF[p].id); raw[p] = apvts.getRawParameterValue(DEF[p].id); }
+    for (int p = 0; p < NPARAM; p++) { params[p] = apvts.getParameter(DEF[p].id); raw[p] = apvts.getRawParameterValue(DEF[p].id); } apvts.addParameterListener("mpe", &ear);
     player.prepare();
 }
 bool BassProcessor::isBusesLayoutSupported(const BusesLayout &l) const { auto o = l.getMainOutputChannelSet(); return o == juce::AudioChannelSet::mono() || o == juce::AudioChannelSet::stereo(); }
@@ -50,7 +50,7 @@ void BassProcessor::prepareToPlay(double sr, int)
 void BassProcessor::controls()
 {
     auto &k = player.k; k.mode = choice(MODE); k.pickup = choice(PICKUP); k.tone = value(TONE); k.comp = value(COMP); k.drive = value(DRIVE); k.synth = value(SYNTH); k.space = value(SPACE); k.wow = value(WOW); k.noise = value(NOISE);
-    k.sponge = value(SPONGE) > .5f; k.legato = value(LEGATO) > .5f; k.slide = value(SLIDE) > .5f; if (const bool on = value(MPE) > .5f; on != k.mpe) { k.mpe = on; std::fill(player.pdTo, player.pdTo + 17, 0.f); } k.pick = value(PICK) > .5f; k.oct = choice(OCTAVE); k.mono = value(MONO) > .5f; k.latch = value(LATCH) > .5f; const float m = value(MUTE); k.mute = feltOf(m); if (std::abs(m - muteWas) > 1e-5f || forget.exchange(false)) { muteWas = m; player.keyMute = -1; }
+    k.sponge = value(SPONGE) > .5f; k.legato = value(LEGATO) > .5f; k.slide = value(SLIDE) > .5f; if (const bool on = mpe(); on != k.mpe) { k.mpe = on; std::fill(player.pdTo, player.pdTo + 17, 0.f); } k.pick = value(PICK) > .5f; k.oct = choice(OCTAVE); k.mono = value(MONO) > .5f; k.latch = value(LATCH) > .5f; const float m = value(MUTE); k.mute = feltOf(m); if (std::abs(m - muteWas) > 1e-5f || forget.exchange(false)) { muteWas = m; player.keyMute = -1; }
 }
 void BassProcessor::more()
 {
@@ -59,9 +59,14 @@ void BassProcessor::more()
     bool sane = true; for (int i = 0; i < bb::STEP; i++) { const auto k = (size_t)((wrote + i) & (RING - 1)); sane &= std::isfinite(L[i]) && std::isfinite(R[i]); ring[0][k] = sane ? L[i] * LEVEL : 0; ring[1][k] = sane ? R[i] * LEVEL : 0; }
     wrote += bb::STEP; if (!sane) player.prepare();
 }
+/* an MPE keyboard was noticed while MPE was off: every finger that is down gets its own string, and its bend with it */
+void BassProcessor::mpeFound()
+{
+    auto &p = player; p.bendAll = 1; p.pressAt(1, 0); for (int c = 2; c < 17; c++) { p.bendCh[c] = std::pow(2.f, 48 * ear.bend[c] / 12); if (ear.note[c] >= 0) p.fingerOn(ear.note[c], c); }
+}
 void BassProcessor::handle(const juce::MidiMessage &m)
 {
-    auto &p = player; const int ch = juce::jlimit(1, 16, m.getChannel()); const bool own = value(MPE) > .5f && ch > 1;
+    auto &p = player; const int ch = juce::jlimit(1, 16, m.getChannel()); const bool own = mpe() && ch > 1;
     if (m.isNoteOn()) { const int n = m.getNoteNumber(); if (n >= bb::LOWEST && tuning.skips(n)) return; asleep = 0; p.on(n, m.getFloatVelocity(), own ? ch : 1); }
     else if (m.isNoteOff()) p.off(m.getNoteNumber());
     else if (m.isPitchWheel()) { const float x = (float)(m.getPitchWheelValue() - 8192) / 8192.f; if (own) p.bendCh[ch] = std::pow(2.f, 48 * x / 12); else p.bendAll = std::pow(2.f, 2 * x / 12); }
@@ -85,7 +90,7 @@ void BassProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer
     /* where the song is when the next stroke of the engine is heard */
     const bool rolled = player.rolling; player.rolling = false; if (auto *h = getPlayHead()) if (const auto at = h->getPosition()) { if (const auto b = at->getBpm(); b && *b > 1) player.bpm = juce::jlimit(20.0, 999.0, *b); if (const auto q = at->getPpqPosition(); q && at->getIsPlaying()) { player.rolling = true; player.beat = *q + ((double)wrote - readAt) / 48000.0 * player.bpm / 60; } }
     if (rolled && !player.rolling) player.unlatch();      /* the song stops: what LATCH holds stops too */
-    int pos = 0; for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; const auto m = meta.getMessage(); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1)) handle(m); }
+    int pos = 0; for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; const auto m = meta.getMessage(); if (ear.hear(m, value(MPE) > .5f)) mpeFound(); if (!midiLearn.handle(m, *this, mpe() && m.getChannel() > 1)) handle(m); }
     if (pos < n) out(pos, n); for (int ch = 2; ch < buf.getNumChannels(); ch++) buf.clear(ch, 0, n);
 }
 void BassProcessor::setCurrentProgram(int i)
@@ -96,12 +101,12 @@ void BassProcessor::setCurrentProgram(int i)
 }
 void BassProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
-    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); midiLearn.save(st, *this);
+    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); st.setProperty("mpeEar", ear.willing(), nullptr); if (ear.tell) if (auto q = st.getChildWithProperty("id", "mpe"); q.isValid()) q.setProperty("value", 1.0f, nullptr); midiLearn.save(st, *this);
     if (auto x = st.createXml()) copyXmlToBinary(*x, dest);
 }
 void BassProcessor::setStateInformation(const void *data, int size)
 {
-    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); midiLearn.load(t, *this); for (int p = PICK; p < NPARAM; p++) if (!t.getChildWithProperty("id", DEF[p].id).isValid()) t.appendChild(juce::ValueTree("PARAM", { { "id", DEF[p].id }, { "value", DEF[p].def } }), nullptr); /* (a project from before 1.4) */ apvts.replaceState(t); }
+    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); midiLearn.load(t, *this); for (int p = PICK; p < NPARAM; p++) if (!t.getChildWithProperty("id", DEF[p].id).isValid()) t.appendChild(juce::ValueTree("PARAM", { { "id", DEF[p].id }, { "value", DEF[p].def } }), nullptr); /* (a project from before 1.4) */ ear.begin(); apvts.replaceState(t); ear.end((bool)t.getProperty("mpeEar", false)); }
 }
 juce::AudioProcessorEditor *BassProcessor::createEditor() { return new BassEditor(*this); }
 juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new BassProcessor(); }

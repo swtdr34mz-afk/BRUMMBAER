@@ -37,7 +37,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "SPONGE", "A kitchen sponge instead of the felt: wider, softer, drier." },
     { 'R', "LEGATO", "A key you hold binds the next one: hammered on, no new pluck." },
     { 'R', "SLIDE", "The finger slides from the note you hold to the next one. Never into a first note." },
-    { 'R', "MPE", "Every finger bends its own string, and a key pressed harder rocks it. Set your keyboard's bend range to 48." },
+    { 'R', "MPE", "Every finger bends its own string, and a key pressed harder rocks it. Set your keyboard's bend range to 48. Switches itself on when an MPE keyboard plays." },
     { 'S', "Sounds", "" },
     { 'R', "THE DISPLAY", "The sound's name. Click it for the whole list. While you turn a knob it shows the value." },
     { 'R', "SAVE", "Type a name, press Enter: the sound is yours and stays through every update." },

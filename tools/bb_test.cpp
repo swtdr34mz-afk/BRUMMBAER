@@ -1,4 +1,5 @@
 /* the plugin without a DAW: start values, tuning, the mute, slurs and slides, chords, levels, wild playing, the state; the window as a picture */
+#include "mpe_ear_test.h"
 #include "../src/PluginEditor.h"
 #include "../src/UserPresets.h"
 #include "../src/WindowSize.h"
@@ -42,6 +43,10 @@ int main(int argc, char **argv)
       for (int mode = 0; mode < 3; mode++) { fresh(); set(MODE, (float)mode); set(MPE, 1); watch(.6, one({ on(33, .8f, 2), on(45, .8f, 3) })); watch(.5, one({ MM::channelPressureChange(2, 6), MM::channelPressureChange(3, 6) })); ok(up[0] < .5f && up[1] < .5f, "MPE, a finger only lies on the key: " + say()); watch(1.5, one({ MM::channelPressureChange(3, 120) })); ok(up[0] < .5f && up[1] > 25 && up[1] < 75 && low[1] > -25, "MPE, one key pressed harder: only its string rocks, " + say()); watch(.8, one({ MM::channelPressureChange(3, 0) })); watch(.2, {}); ok(up[1] < .5f, "and stands still again: " + say()); }
       fresh(); set(MPE, 1); watch(.3, one({ on(33, .8f, 2), on(45, .8f, 16) })); watch(.3, one({ MM::pitchWheel(16, 8192 + 171) })); ok(up[0] < 1 && std::abs(up[1] - 100) < 3, "channel 16 bends its string too: " + say());
       fresh(); watch(.5, one({ on(33, .8f), on(45, .8f) })); watch(1.5, one({ MM::channelPressureChange(1, 120) })); ok(up[0] > 25 && up[1] > 25, "without MPE all strings rock: " + say()); run(.3, one({ MM::channelPressureChange(1, 0), off(33), off(45) })); fresh(); }
+    /* an MPE keyboard is noticed by itself */
+    mpeEarTest<BassProcessor>(MPE, { 33, 45, 40, 38 },
+        [](BassProcessor &q, int n) { for (int i = 0; i < bb::NS; i++) if (q.player.slot[i].key && q.player.slot[i].note == n) return 12 * std::log2((double)q.player.s[i].bent); return 99.; },
+        [](BassProcessor &q, int n) { for (int i = 0; i < bb::NS; i++) if (q.player.slot[i].key && q.player.slot[i].note == n) return (double)q.player.fret[i & 3]; return -1.; }, ok);
     { fresh(); set(MODE, 2); run(1, one({ on(33, .9f) })); double a = 0, b = 0, d = 0; for (size_t i = 0; i < rec.size(); i++) { a += rec[i] * rec[i]; b += right[i] * right[i]; d += rec[i] * right[i]; } ok(std::abs(10 * std::log10(a / b)) < 1.5, "OFFWORLD stays in the middle: " + juce::String(10 * std::log10(a / b), 1) + " dB, likeness " + juce::String(d / std::sqrt(a * b), 2)); }
     /* the stroke is there at once (it swelled for 14 ms), and it begins without a step */
     for (int mode = 0; mode < 3; mode++) for (int n : { 28, 40, 52 }) for (float v : { .4f, 1.f }) { fresh(); set(MODE, (float)mode); set(SPACE, 0); run(.05, {}); run(.4, one({ on(n, v) })); float pk = 0; for (int i = 0; i < (int)(.2 * sr); i++) pk = juce::jmax(pk, std::abs(rec[(size_t)i])); int at = 0; while (at < (int)rec.size() - 1 && std::abs(rec[(size_t)at]) < .4f * pk) at++; const double ms = at * 1000. / sr; ok(ms < 6 && std::abs(rec[0]) < .06f * pk, shownAs(MODE, (float)mode) + " key " + juce::String(n) + ": 40 % of its peak after " + juce::String(ms, 1) + " ms"); }

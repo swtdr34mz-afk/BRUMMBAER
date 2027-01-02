@@ -184,6 +184,7 @@ void Help::paint(juce::Graphics &g)
 }
 void Panel::tick(float dt)
 {
+    if (proc.ear.tell.exchange(false)) { proc.param(MPE)->setValueNotifyingHost(1.0f); say("MPE   ON"); }      /* an MPE keyboard was noticed */
     for (auto *k : controls) k->tick(); for (auto *k : lamps) k->tick(dt); for (auto *k : shines) k->tick(dt); strings.tick(dt);
     if (note.isNotEmpty() && juce::Time::getMillisecondCounterHiRes() > noteEnd) { note = {}; repaint(DISPLAY); }
     if (const auto now = soundName(); seen != now) { seen = now; repaint(DISPLAY); }
